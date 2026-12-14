@@ -110,6 +110,7 @@
   canvas.game {
     display: block; width: 100%; height: auto;
     border-radius: 10px; background: #0b0b0d;
+    touch-action: none;
     box-shadow:
       0 0 0 1px #1b1b1e,
       0 20px 54px rgba(0,0,0,.78),
@@ -238,7 +239,7 @@
 
   /* ---------- 2048 ---------- */
   .c2048-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
-  .c2048-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .c2048-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
   .c2048-scores { display: flex; gap: 8px; }
   .c2048-score {
     min-width: 78px; text-align: center; padding: 6px 10px 7px; border-radius: 10px;
@@ -247,37 +248,55 @@
   .c2048-score span { display: block; font-size: 10px; color: #7c7c86; letter-spacing: .14em; }
   .c2048-score b { font-size: 18px; color: #e8e8e8; font-variant-numeric: tabular-nums; }
   .c2048-score b.hot { color: var(--accent); }
+  .c2048-btns { display: flex; gap: 8px; }
+  .c2048-btns .btn { min-width: 0; width: auto; padding: 8px 14px; font-size: 12px; border-radius: 10px; }
   .c2048-board {
     position: relative; width: 100%; aspect-ratio: 1;
     display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
     gap: 9px; padding: 9px; border-radius: 14px;
     background: #0d0d11; border: 1px solid #1b1b1e;
     box-shadow: 0 20px 54px rgba(0,0,0,.7), 0 0 48px rgba(77,166,255,.06);
+    overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none;
   }
-  .c2048-cell {
-    border-radius: 9px; background: rgba(255,255,255,.04);
+  .c2048-cell { border-radius: 9px; background: rgba(255,255,255,.045); }
+  .c2048-tiles { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .tile {
+    position: absolute; left: 9px; top: 9px;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 26px;
-    color: #e8e8e8; font-variant-numeric: tabular-nums;
+    font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums;
+    border-radius: 9px; color: #fff;
+    transition: transform .13s cubic-bezier(.25,.8,.4,1), opacity .12s ease;
+    will-change: transform;
+    text-shadow: 0 1px 3px rgba(0,0,0,.35);
   }
-  .c2048-cell.small { font-size: 20px; }
-  .c2048-cell.tiny { font-size: 15px; }
-  .c2048-cell[data-v="2"] { background: #2a2a31; color: #c9c9d2; }
-  .c2048-cell[data-v="4"] { background: #33333c; color: #dedee6; }
-  .c2048-cell[data-v="8"] { background: #b36b2e; color: #fff; box-shadow: 0 0 18px rgba(255,150,50,.25); }
-  .c2048-cell[data-v="16"] { background: #c2541f; color: #fff; box-shadow: 0 0 18px rgba(255,120,40,.3); }
-  .c2048-cell[data-v="32"] { background: #d6452f; color: #fff; box-shadow: 0 0 20px rgba(255,80,50,.35); }
-  .c2048-cell[data-v="64"] { background: #c92f2f; color: #fff; box-shadow: 0 0 20px rgba(255,50,40,.4); }
-  .c2048-cell[data-v="128"] { background: #c9a227; color: #fff; box-shadow: 0 0 22px rgba(255,210,60,.4); }
-  .c2048-cell[data-v="256"] { background: #e0b32d; color: #fff; box-shadow: 0 0 22px rgba(255,220,80,.45); }
-  .c2048-cell[data-v="512"] { background: #d99a1d; color: #fff; box-shadow: 0 0 24px rgba(255,190,40,.5); }
-  .c2048-cell[data-v="1024"] { background: #ff8f27; color: #191108; box-shadow: 0 0 26px rgba(255,150,50,.55); font-size: 18px; }
-  .c2048-cell[data-v="2048"] { background: #ffb23d; color: #191108; box-shadow: 0 0 30px rgba(255,180,60,.65); font-size: 18px; }
-  .c2048-cell[data-v="4096"], .c2048-cell[data-v="8192"] { background: #ff6a45; color: #fff; box-shadow: 0 0 30px rgba(255,90,60,.6); font-size: 16px; }
-  .c2048-cell.new { animation: c2048pop .18s ease-out; }
-  .c2048-cell.merge { animation: c2048pulse .22s ease-out; }
-  @keyframes c2048pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
-  @keyframes c2048pulse { 0% { transform: scale(1); } 50% { transform: scale(1.24); } 100% { transform: scale(1); } }
+  .tile.small { font-size: 20px; }
+  .tile.tiny { font-size: 15px; }
+  .tile.gone { opacity: 0; }
+  .tile.pop { animation: tilepop .2s ease-out; }
+  .tile.merge { animation: tilepulse .22s ease-out; }
+  @keyframes tilepop { 0% { scale: .3; } 70% { scale: 1.1; } 100% { scale: 1; } }
+  @keyframes tilepulse { 0% { scale: 1; } 50% { scale: 1.22; } 100% { scale: 1; } }
+  .tile[data-v="2"] { background: #e8e2d6; color: #6b6252; }
+  .tile[data-v="4"] { background: #f0dfae; color: #7a6a3c; }
+  .tile[data-v="8"] { background: #cf8f2c; box-shadow: 0 0 16px rgba(255,160,50,.22); }
+  .tile[data-v="16"] { background: #dd7420; box-shadow: 0 0 18px rgba(255,120,40,.28); }
+  .tile[data-v="32"] { background: #e4592c; box-shadow: 0 0 20px rgba(255,90,50,.32); }
+  .tile[data-v="64"] { background: #db3f38; box-shadow: 0 0 20px rgba(255,60,50,.36); }
+  .tile[data-v="128"] { background: #e8b92c; box-shadow: 0 0 22px rgba(255,210,60,.4); }
+  .tile[data-v="256"] { background: #efc733; box-shadow: 0 0 22px rgba(255,225,90,.45); }
+  .tile[data-v="512"] { background: #dc9d15; box-shadow: 0 0 24px rgba(255,195,40,.5); }
+  .tile[data-v="1024"] { background: #a86ce0; box-shadow: 0 0 26px rgba(170,90,240,.5); font-size: 18px; }
+  .tile[data-v="2048"] { background: #8b4bd6; box-shadow: 0 0 30px rgba(160,90,255,.6); font-size: 18px; }
+  .tile[data-v="4096"], .tile[data-v="8192"] { background: #6a33c2; box-shadow: 0 0 32px rgba(120,60,240,.65); font-size: 16px; }
+  .float-score {
+    position: absolute; z-index: 6; pointer-events: none;
+    transform: translate(-50%, -50%);
+    font-size: 22px; font-weight: 800; color: #ffd257;
+    text-shadow: 0 2px 12px rgba(0,0,0,.7);
+    animation: floatUp .85s ease-out forwards;
+  }
+  @keyframes floatUp { 0% { opacity: 0; translate: 0 8px; } 18% { opacity: 1; } 100% { opacity: 0; translate: 0 -36px; } }
   .c2048-hint { margin-top: 10px; font-size: 11px; color: #565660; letter-spacing: .06em; }
   .c2048-overlay { border-radius: 14px; }
 
@@ -291,11 +310,15 @@
   }
   .tetris-box span { font-size: 10px; color: #7c7c86; letter-spacing: .12em; }
   .tetris-box b { font-size: 16px; color: #e8e8e8; font-variant-numeric: tabular-nums; }
+  .tetris-box.t-diff { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .tetris-box.t-diff b { color: var(--accent); }
+  .tetris-box.t-diff:active { border-color: var(--accent); background: rgba(120,160,255,.08); }
   .tetris-box canvas { margin-top: 2px; display: block; }
   .tetris-screen { position: relative; width: 100%; max-width: 340px; }
   canvas.tetris {
     display: block; width: 100%; height: auto;
     border-radius: 10px; background: #0b0b0d;
+    touch-action: none;
     box-shadow: 0 0 0 1px #1b1b1e, 0 20px 54px rgba(0,0,0,.78), 0 0 48px rgba(255,80,120,.08);
   }
   .tpad { display: flex; gap: 10px; width: 100%; max-width: 340px; user-select: none; -webkit-user-select: none; }
@@ -352,8 +375,8 @@
   @media (max-width: 380px) {
     #pad { grid-template-columns: repeat(5, minmax(42px, 1fr)); grid-template-rows: repeat(2, 46px); gap: 9px; }
     .card input[type="range"] { width: 108px; }
-    .c2048-cell { font-size: 20px; }
-    .c2048-cell.small { font-size: 16px; }
+    .tile { font-size: 22px; }
+    .tile.small { font-size: 17px; }
     .tpad button { height: 50px; }
   }
 </style>
@@ -1145,7 +1168,7 @@
     return { mount: mount };
   })();
 
-  /* ============ 2048 ============ */
+    /* ============ 2048 ============ */
   var C2048 = (function () {
     var N = 4;
 
@@ -1157,9 +1180,13 @@
               '<div class="c2048-score"><span>得分</span><b id="c2048Score">0</b></div>' +
               '<div class="c2048-score"><span>最高</span><b id="c2048Best">0</b></div>' +
             '</div>' +
-            '<button type="button" id="c2048New" class="btn ghost back-btn">新游戏</button>' +
+            '<div class="c2048-btns">' +
+              '<button type="button" id="c2048Undo" class="btn ghost back-btn">↶ 撤回</button>' +
+              '<button type="button" id="c2048New" class="btn ghost back-btn">新游戏</button>' +
+            '</div>' +
           '</div>' +
           '<div class="c2048-board" id="c2048Board">' +
+            '<div class="c2048-tiles" id="c2048Tiles"></div>' +
             '<div class="overlay c2048-overlay hide" id="c2048Over">' +
               '<h2 class="over-title" id="c2048OverTitle">游戏结束</h2>' +
               '<div class="score-card"><span>得分</span><b id="c2048Final">0</b></div>' +
@@ -1167,34 +1194,103 @@
               '<button type="button" id="c2048Home" class="btn ghost">返回大厅</button>' +
             '</div>' +
           '</div>' +
-          '<div class="c2048-hint">方向键 / WASD 移动 · 手机上滑动屏幕</div>' +
+          '<div class="c2048-hint" id="c2048Hint">方向键 / WASD 移动 · 手机上滑动屏幕</div>' +
         '</div>';
 
       var boardEl = document.getElementById('c2048Board');
+      var tilesEl = document.getElementById('c2048Tiles');
       var scoreEl = document.getElementById('c2048Score');
       var bestEl = document.getElementById('c2048Best');
       var overEl = document.getElementById('c2048Over');
       var overTitle = document.getElementById('c2048OverTitle');
       var finalEl = document.getElementById('c2048Final');
+      var hintEl = document.getElementById('c2048Hint');
 
-      var cells = [];
+      var isTouch = ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
+      if (isTouch) hintEl.textContent = '滑动屏幕移动 · ↶ 撤回一步 · 新游戏重开';
+
       for (var i = 0; i < N * N; i++) {
         var d = document.createElement('div');
         d.className = 'c2048-cell';
         boardEl.insertBefore(d, overEl);
-        cells.push(d);
       }
 
       var grid = [], score = 0, best = 0, over = false, won = false;
+      var tls = [], tId = 1, hist = [];
+      var cellS = 60, gapPx = 9, padPx = 9;
       try { best = parseInt(localStorage.getItem('c2048_best') || '0', 10) || 0; } catch (e) {}
       bestEl.textContent = String(best);
 
-      function addRandom() {
-        var empty = [];
-        for (var i = 0; i < N * N; i++) if (!grid[i]) empty.push(i);
-        if (!empty.length) return;
-        var p = empty[Math.floor(Math.random() * empty.length)];
-        grid[p] = Math.random() < 0.9 ? 2 : 4;
+      function toX(i) { return i % N; }
+      function toY(i) { return Math.floor(i / N); }
+      function step() { return cellS + gapPx; }
+
+      function setPos(el, x, y) {
+        el.style.transform = 'translate(' + Math.round(padPx + x * step()) + 'px,' + Math.round(padPx + y * step()) + 'px)';
+      }
+
+      function layout() {
+        cellS = (boardEl.clientWidth - padPx * 2 - gapPx * (N - 1)) / N;
+        if (cellS < 10) cellS = 10;
+        for (var i = 0; i < tls.length; i++) {
+          var t = tls[i];
+          t.el.style.width = cellS + 'px';
+          t.el.style.height = cellS + 'px';
+          setPos(t.el, t.x, t.y);
+        }
+      }
+
+      function setSizeClass(el, v) {
+        el.classList.remove('small', 'tiny');
+        if (v >= 10000) el.classList.add('tiny');
+        else if (v >= 1000) el.classList.add('small');
+      }
+
+      function makeTile(v, x, y) {
+        var el = document.createElement('div');
+        el.className = 'tile';
+        el.setAttribute('data-v', String(v));
+        el.textContent = String(v);
+        setSizeClass(el, v);
+        tilesEl.appendChild(el);
+        var t = { id: tId++, v: v, x: x, y: y, el: el, dead: false };
+        tls.push(t);
+        el.style.width = cellS + 'px';
+        el.style.height = cellS + 'px';
+        setPos(el, x, y);
+        return t;
+      }
+
+      function pop(t) {
+        t.el.classList.remove('merge');
+        void t.el.offsetWidth;
+        t.el.classList.add('pop');
+        setTimeout(function () { t.el.classList.remove('pop'); }, 240);
+      }
+
+      function pulse(t) {
+        t.el.classList.remove('pop');
+        void t.el.offsetWidth;
+        t.el.classList.add('merge');
+        setTimeout(function () { t.el.classList.remove('merge'); }, 240);
+      }
+
+      function removeTile(t) {
+        t.dead = true;
+        t.el.classList.add('gone');
+        setTimeout(function () {
+          if (t.el.parentNode) t.el.parentNode.removeChild(t.el);
+        }, 150);
+      }
+
+      function burst(x, y, txt) {
+        var s = document.createElement('span');
+        s.className = 'float-score';
+        s.textContent = txt;
+        s.style.left = (padPx + x * step() + cellS / 2) + 'px';
+        s.style.top = (padPx + y * step() + cellS / 2) + 'px';
+        boardEl.appendChild(s);
+        setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 900);
       }
 
       function sync() {
@@ -1206,86 +1302,136 @@
         bestEl.textContent = String(best);
       }
 
-      function render() {
-        for (var i = 0; i < N * N; i++) {
-          var v = grid[i];
-          var el = cells[i];
-          el.textContent = v || '';
-          el.classList.remove('small', 'tiny');
-          if (v) {
-            el.setAttribute('data-v', String(v));
-            if (v >= 10000) el.classList.add('tiny');
-            else if (v >= 1000) el.classList.add('small');
-          } else {
-            el.removeAttribute('data-v');
-          }
-          el.classList.remove('new', 'merge');
-        }
-      }
-
-      function newGame() {
-        grid = [];
-        for (var i = 0; i < N * N; i++) grid.push(0);
-        score = 0; over = false; won = false;
-        overEl.classList.add('hide');
-        addRandom(); addRandom();
-        render();
-        sync();
-      }
-
-      function slideLine(arr) {
-        var res = [], gained = 0;
-        for (var i = 0; i < arr.length; i++) {
-          var v = arr[i];
+      function slideLineTrack(vals, poses) {
+        var res = [];
+        for (var i = 0; i < vals.length; i++) {
+          var v = vals[i];
           if (!v) continue;
-          if (res.length && res[res.length - 1] === v) {
-            res[res.length - 1] = v * 2;
-            gained += v * 2;
+          if (res.length && res[res.length - 1].v === v && !res[res.length - 1].merged) {
+            var last = res[res.length - 1];
+            last.v = v * 2;
+            last.from.push(poses[i]);
+            last.merged = true;
+            last.gained = v * 2;
           } else {
-            res.push(v);
+            res.push({ v: v, from: [poses[i]], merged: false, gained: 0 });
           }
         }
-        while (res.length < arr.length) res.push(0);
-        var moved = false;
-        for (var j = 0; j < arr.length; j++) {
-          if (arr[j] !== res[j]) moved = true;
-          arr[j] = res[j];
+        return res;
+      }
+
+      function gatherTrack(dir) {
+        var items = [], gained = 0, moved = false;
+        var i, j, k, r, to, p;
+        if (dir === 0 || dir === 1) {
+          for (i = 0; i < N; i++) {
+            var vals = [], poses = [];
+            for (j = 0; j < N; j++) {
+              var col = dir === 0 ? j : N - 1 - j;
+              p = i * N + col;
+              vals.push(grid[p]); poses.push(p);
+            }
+            var res = slideLineTrack(vals, poses);
+            for (k = 0; k < res.length; k++) {
+              r = res[k];
+              to = i * N + (dir === 0 ? k : N - 1 - k);
+              items.push({ v: r.v, from: r.from, to: to, merged: r.merged, gained: r.gained });
+              gained += r.gained;
+              for (var fi = 0; fi < r.from.length; fi++) {
+                if (r.from[fi] !== to) { moved = true; break; }
+              }
+            }
+          }
+        } else {
+          for (j = 0; j < N; j++) {
+            var vals2 = [], poses2 = [];
+            for (i = 0; i < N; i++) {
+              var row = dir === 2 ? i : N - 1 - i;
+              p = row * N + j;
+              vals2.push(grid[p]); poses2.push(p);
+            }
+            var res2 = slideLineTrack(vals2, poses2);
+            for (k = 0; k < res2.length; k++) {
+              r = res2[k];
+              to = (dir === 2 ? k : N - 1 - k) * N + j;
+              items.push({ v: r.v, from: r.from, to: to, merged: r.merged, gained: r.gained });
+              gained += r.gained;
+              for (var fi2 = 0; fi2 < r.from.length; fi2++) {
+                if (r.from[fi2] !== to) { moved = true; break; }
+              }
+            }
+          }
         }
-        return { moved: moved, gained: gained };
+        return { items: items, gained: gained, moved: moved };
       }
 
       function move(dir) {
         if (over) return;
-        var moved = false, gained = 0;
-        var i, j, line, r;
-        if (dir === 0 || dir === 1) {
-          for (i = 0; i < N; i++) {
-            line = [];
-            for (j = 0; j < N; j++) line.push(grid[i * N + (dir === 0 ? j : N - 1 - j)]);
-            r = slideLine(line);
-            if (r.moved) moved = true;
-            gained += r.gained;
-            for (j = 0; j < N; j++) grid[i * N + (dir === 0 ? j : N - 1 - j)] = line[j];
-          }
-        } else {
-          for (j = 0; j < N; j++) {
-            line = [];
-            for (i = 0; i < N; i++) line.push(grid[(dir === 2 ? i : N - 1 - i) * N + j]);
-            r = slideLine(line);
-            if (r.moved) moved = true;
-            gained += r.gained;
-            for (i = 0; i < N; i++) grid[(dir === 2 ? i : N - 1 - i) * N + j] = line[i];
+        var g = gatherTrack(dir);
+        if (!g.moved) return;
+
+        hist.push({ grid: grid.slice(), score: score });
+        if (hist.length > 30) hist.shift();
+
+        var oldAt = {};
+        for (var i = 0; i < tls.length; i++) {
+          var t = tls[i];
+          if (!t.dead) oldAt[t.x + ',' + t.y] = t;
+        }
+
+        var ng = [];
+        for (var z = 0; z < N * N; z++) ng.push(0);
+
+        var item, ta, tb;
+        for (i = 0; i < g.items.length; i++) {
+          item = g.items[i];
+          if (!item.v) continue;
+          ng[item.to] = item.v;
+          if (item.merged) {
+            ta = oldAt[toX(item.from[0]) + ',' + toY(item.from[0])];
+            tb = oldAt[toX(item.from[1]) + ',' + toY(item.from[1])];
+            ta.x = toX(item.to); ta.y = toY(item.to);
+            ta.v = item.v;
+            ta.el.textContent = String(item.v);
+            ta.el.setAttribute('data-v', String(item.v));
+            setSizeClass(ta.el, item.v);
+            setPos(ta.el, ta.x, ta.y);
+            pulse(ta);
+            if (tb) {
+              tb.x = ta.x; tb.y = ta.y;
+              setPos(tb.el, tb.x, tb.y);
+              removeTile(tb);
+            }
+            burst(ta.x, ta.y, '+' + item.v);
+            Sfx.eat();
+            try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+          } else {
+            ta = oldAt[toX(item.from[0]) + ',' + toY(item.from[0])];
+            ta.x = toX(item.to); ta.y = toY(item.to);
+            setPos(ta.el, ta.x, ta.y);
           }
         }
-        if (!moved) return;
-        score += gained;
-        addRandom();
-        render();
+
+        tls = tls.filter(function (t) { return !t.dead; });
+
+        score += g.gained;
         sync();
-        if (gained > 0) Sfx.eat(); else Sfx.unflag();
+
+        var empties = [];
+        for (z = 0; z < N * N; z++) if (!ng[z]) empties.push(z);
+        var p = empties[Math.floor(Math.random() * empties.length)];
+        var nv = Math.random() < 0.9 ? 2 : 4;
+        ng[p] = nv;
+        var nt = makeTile(nv, toX(p), toY(p));
+        pop(nt);
+
+        grid = ng;
+
+        if (g.gained === 0) Sfx.click();
+
         if (!won) {
           var has2048 = false;
-          for (i = 0; i < N * N; i++) if (grid[i] === 2048) { has2048 = true; break; }
+          for (z = 0; z < N * N; z++) if (grid[z] === 2048) { has2048 = true; break; }
           if (has2048) {
             won = true;
             overTitle.textContent = '你赢了！';
@@ -1301,6 +1447,7 @@
           finalEl.textContent = String(score);
           overEl.classList.remove('hide');
           Sfx.die();
+          try { if (navigator.vibrate) navigator.vibrate(100); } catch (e) {}
         }
       }
 
@@ -1314,6 +1461,49 @@
         return true;
       }
 
+      function rebuildTiles() {
+        tilesEl.innerHTML = '';
+        tls = [];
+        for (var i = 0; i < N * N; i++) {
+          if (grid[i]) {
+            var t = makeTile(grid[i], toX(i), toY(i));
+            pop(t);
+          }
+        }
+      }
+
+      function newGame() {
+        grid = [];
+        for (var i = 0; i < N * N; i++) grid.push(0);
+        score = 0; over = false; won = false; hist = [];
+        overEl.classList.add('hide');
+        tilesEl.innerHTML = '';
+        tls = [];
+        addRandom(); addRandom();
+        rebuildTiles();
+        sync();
+      }
+
+      function addRandom() {
+        var empty = [];
+        for (var i = 0; i < N * N; i++) if (!grid[i]) empty.push(i);
+        if (!empty.length) return;
+        var p = empty[Math.floor(Math.random() * empty.length)];
+        grid[p] = Math.random() < 0.9 ? 2 : 4;
+      }
+
+      function undo() {
+        if (!hist.length) return;
+        var st = hist.pop();
+        grid = st.grid;
+        score = st.score;
+        over = false;
+        overEl.classList.add('hide');
+        rebuildTiles();
+        sync();
+        Sfx.unflag();
+      }
+
       function onKey(e) {
         var k = (e.key || '').toLowerCase();
         var d = null;
@@ -1321,6 +1511,7 @@
         else if (k === 'arrowright' || k === 'd') d = 1;
         else if (k === 'arrowup' || k === 'w') d = 2;
         else if (k === 'arrowdown' || k === 's') d = 3;
+        else if (k === 'z') { undo(); e.preventDefault(); return; }
         if (d !== null) { move(d); e.preventDefault(); }
       }
 
@@ -1329,27 +1520,38 @@
         var t = e.changedTouches[0];
         if (t) touch = { x: t.clientX, y: t.clientY };
       }
-      function onTouchEnd(e) {
+      function onTouchMove(e) {
         if (!touch) return;
-        var t = e.changedTouches[0];
-        if (!t) { touch = null; return; }
+        e.preventDefault();
+        var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+        if (!t) return;
         var dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-        touch = null;
         if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
-        move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 0) : (dy > 0 ? 3 : 2));
+        var d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 0) : (dy > 0 ? 3 : 2);
+        move(d);
+        touch.x = t.clientX;
+        touch.y = t.clientY;
       }
+      function onTouchEnd() { touch = null; }
+
+      function onResize() { layout(); }
 
       document.getElementById('c2048New').addEventListener('click', function () { Sfx.click(); newGame(); });
+      document.getElementById('c2048Undo').addEventListener('click', function () { Sfx.click(); undo(); });
       document.getElementById('c2048Retry').addEventListener('click', function () { Sfx.click(); newGame(); });
       document.getElementById('c2048Home').addEventListener('click', backLobby);
       window.addEventListener('keydown', onKey, { passive: false });
       boardEl.addEventListener('touchstart', onTouchStart, { passive: true });
-      boardEl.addEventListener('touchend', onTouchEnd, { passive: false });
+      boardEl.addEventListener('touchmove', onTouchMove, { passive: false });
+      boardEl.addEventListener('touchend', onTouchEnd);
+      window.addEventListener('resize', onResize);
 
       newGame();
+      layout();
 
       function unmount() {
         window.removeEventListener('keydown', onKey);
+        window.removeEventListener('resize', onResize);
       }
 
       return { unmount: unmount };
@@ -1357,7 +1559,6 @@
 
     return { mount: mount };
   })();
-
   /* ============ 俄罗斯方块 ============ */
   var Tetris = (function () {
     var COLS = 10, ROWS = 20, CELL = 24;
@@ -1371,6 +1572,12 @@
       { color: '#f2913a', m: [[0,0,1],[1,1,1],[0,0,0]] }
     ];
     var SCORE_T = [0, 100, 300, 500, 800];
+    var LEVELS = [
+      { n: '轻松', base: 820, dec: 55, min: 130 },
+      { n: '普通', base: 720, dec: 65, min: 100 },
+      { n: '困难', base: 560, dec: 80, min: 75 },
+      { n: '专家', base: 420, dec: 95, min: 55 }
+    ];
 
     function rotM(m) {
       var s = m.length, r = [];
@@ -1384,12 +1591,13 @@
     function mount(root) {
       root.innerHTML =
         '<div class="tetris-wrap">' +
-          '<div class="tetris-top">' +
+          '<div class="tetris-top" id="tetrisTop">' +
             '<div class="tetris-box"><span>得分</span><b id="tScore">0</b></div>' +
             '<div class="tetris-box"><span>最高</span><b id="tBest">0</b></div>' +
+            '<div class="tetris-box t-diff"><span>难度</span><b id="tDiff">普通</b></div>' +
             '<div class="tetris-box"><span>下一块</span><canvas id="tNext" width="56" height="56"></canvas></div>' +
           '</div>' +
-          '<div class="tetris-screen">' +
+          '<div class="tetris-screen" id="tetrisScreen">' +
             '<canvas id="cvTetris" class="tetris"></canvas>' +
             '<div class="overlay tetris-overlay hide" id="tOver">' +
               '<h2 class="over-title">游戏结束</h2>' +
@@ -1401,14 +1609,14 @@
               '<button type="button" id="tHome" class="btn ghost">返回大厅</button>' +
             '</div>' +
           '</div>' +
-          '<div class="tpad">' +
+          '<div class="tpad" id="tpad">' +
             '<button type="button" data-t="left" aria-label="左">◀</button>' +
             '<button type="button" data-t="rot" aria-label="旋转">⟳</button>' +
             '<button type="button" data-t="down" aria-label="下">▼</button>' +
             '<button type="button" data-t="drop" class="accent" aria-label="落底">⤓</button>' +
             '<button type="button" data-t="right" aria-label="右">▶</button>' +
           '</div>' +
-          '<div class="tetris-hint">←→ 移动 · ↑/X 旋转 · ↓ 加速 · 空格落底 · P 暂停</div>' +
+          '<div class="tetris-hint" id="tetrisHint">←→ 移动 · ↑/X 旋转 · ↓ 加速 · 空格落底 · P 暂停</div>' +
         '</div>';
 
       var cv = document.getElementById('cvTetris');
@@ -1417,25 +1625,51 @@
       var nc = ncv.getContext('2d');
       var scoreEl = document.getElementById('tScore');
       var bestEl = document.getElementById('tBest');
+      var diffEl = document.getElementById('tDiff');
       var overEl = document.getElementById('tOver');
       var finalEl = document.getElementById('tFinal');
       var finalBestEl = document.getElementById('tFinalBest');
+      var screenEl = document.getElementById('tetrisScreen');
+      var topEl = document.getElementById('tetrisTop');
+      var tpadEl = document.getElementById('tpad');
+      var hintEl = document.getElementById('tetrisHint');
 
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = COLS * CELL * dpr;
-      cv.height = ROWS * CELL * dpr;
-      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var isTouch = ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
+      if (isTouch) hintEl.textContent = '◀▶ 移动 · ⟳ 旋转 · ▼ 加速 · ⤓ 落底 · 点难度换挡重开';
 
       var board = [], cur = null, nextIdx = 0;
       var score = 0, best = 0, lines = 0, level = 1;
+      var diff = 1;
       var state = 'ready';
-      var dropMs = 760, acc = 0, lastT = 0;
+      var dropMs = 720, acc = 0, lastT = 0;
       var softDrop = false;
       var rafId = 0, alive = true;
-      var tPrev = performance.now();
+      var clearing = null;
 
       try { best = parseInt(localStorage.getItem('tetris_best') || '0', 10) || 0; } catch (e) {}
       bestEl.textContent = String(best);
+
+      function calcDrop() {
+        var L = LEVELS[diff];
+        return Math.max(L.min, L.base - (level - 1) * L.dec);
+      }
+
+      function fitT() {
+        var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        var other = 296;
+        var cellH = Math.floor((vh - other) / ROWS);
+        var availW = Math.min(screenEl.clientWidth || 340, window.innerWidth - 20, 360);
+        var cellW = Math.floor(availW / COLS);
+        CELL = Math.max(15, Math.min(26, cellH, cellW));
+        cv.width = COLS * CELL * dpr;
+        cv.height = ROWS * CELL * dpr;
+        c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var w = COLS * CELL;
+        screenEl.style.maxWidth = w + 'px';
+        topEl.style.maxWidth = w + 'px';
+        tpadEl.style.maxWidth = w + 'px';
+      }
 
       function sync() {
         scoreEl.textContent = String(score);
@@ -1453,9 +1687,11 @@
           for (var x = 0; x < COLS; x++) board[y].push(0);
         }
         score = 0; lines = 0; level = 1;
-        dropMs = 760; acc = 0; softDrop = false;
+        dropMs = calcDrop(); acc = 0; softDrop = false;
         state = 'playing';
+        clearing = null;
         overEl.classList.add('hide');
+        diffEl.textContent = LEVELS[diff].n;
         nextIdx = Math.floor(Math.random() * SHAPES.length);
         spawn();
         sync();
@@ -1541,31 +1777,40 @@
           Sfx.die();
           return;
         }
-        clearLines();
-        spawn();
-      }
-
-      function clearLines() {
-        var cleared = 0;
-        for (var y = ROWS - 1; y >= 0; y--) {
+        var rows = [];
+        for (var y = 0; y < ROWS; y++) {
           var full = true;
           for (var x = 0; x < COLS; x++) if (!board[y][x]) { full = false; break; }
-          if (full) {
-            cleared++;
-            board.splice(y, 1);
-            board.unshift([]);
-            for (var x2 = 0; x2 < COLS; x2++) board[0].push(0);
-            y++;
-          }
+          if (full) rows.push(y);
         }
-        if (cleared > 0) {
-          score += SCORE_T[cleared] * level;
-          lines += cleared;
-          level = Math.floor(lines / 10) + 1;
-          dropMs = Math.max(90, 760 - (level - 1) * 65);
-          Sfx.win();
-          sync();
+        if (rows.length) {
+          clearing = { rows: rows };
+          state = 'clearing';
+          try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+          setTimeout(doClear, 170);
+        } else {
+          spawn();
         }
+      }
+
+      function doClear() {
+        if (!alive || !clearing) return;
+        var rows = clearing.rows;
+        clearing = null;
+        for (var i = 0; i < rows.length; i++) {
+          board.splice(rows[i], 1);
+          board.unshift([]);
+          for (var x2 = 0; x2 < COLS; x2++) board[0].push(0);
+        }
+        var n = rows.length;
+        score += SCORE_T[n] * level;
+        lines += n;
+        level = Math.floor(lines / 10) + 1;
+        dropMs = calcDrop();
+        Sfx.win();
+        sync();
+        state = 'playing';
+        spawn();
       }
 
       function ghostY() {
@@ -1596,6 +1841,14 @@
             c2.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
             c2.fillStyle = 'rgba(255,255,255,.14)';
             c2.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, 3);
+          }
+        }
+
+        if (clearing) {
+          var fl = (Math.sin(performance.now() * 0.035) + 1) / 2;
+          c2.fillStyle = 'rgba(255,255,255,' + (0.22 + fl * 0.5).toFixed(2) + ')';
+          for (var ci = 0; ci < clearing.rows.length; ci++) {
+            c2.fillRect(0, clearing.rows[ci] * CELL, COLS * CELL, CELL);
           }
         }
 
@@ -1639,7 +1892,6 @@
           c2.fillText('按 P 继续', COLS * CELL / 2, ROWS * CELL / 2 + 18);
         }
 
-        // next 预览
         nc.clearRect(0, 0, 56, 56);
         var nm = SHAPES[nextIdx].m, ns = nm.length;
         var pad = Math.floor((56 - ns * 10) / 2);
@@ -1704,11 +1956,23 @@
       tp.addEventListener('pointerleave', stopHold);
       tp.addEventListener('pointercancel', stopHold);
 
+      function onResize() { fitT(); }
+
+      var diffBox = diffEl.closest('.t-diff');
+      diffBox.addEventListener('click', function () {
+        diff = (diff + 1) % LEVELS.length;
+        diffEl.textContent = LEVELS[diff].n;
+        Sfx.click();
+        newGame();
+      });
+
       document.getElementById('tRetry').addEventListener('click', function () { Sfx.start(); newGame(); });
       document.getElementById('tHome').addEventListener('click', backLobby);
       window.addEventListener('keydown', onKey, { passive: false });
+      window.addEventListener('resize', onResize);
 
       newGame();
+      fitT();
       lastT = performance.now();
       rafId = requestAnimationFrame(loop);
 
@@ -1717,6 +1981,7 @@
         stopHold();
         if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener('keydown', onKey);
+        window.removeEventListener('resize', onResize);
       }
 
       return { unmount: unmount };
