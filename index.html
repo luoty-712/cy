@@ -190,7 +190,7 @@
   #pad {
     display: none;
     grid-template-columns: repeat(3, 64px);
-    grid-template-rows: repeat(2, 56px);
+    grid-template-rows: repeat(3, 56px);
     gap: 10px; margin: 16px auto 0;
     width: auto; max-width: none;
     justify-content: center;
@@ -217,7 +217,7 @@
   }
   #pad [data-dir="up"]    { grid-area: 1 / 2 / 2 / 3; }
   #pad [data-dir="left"]  { grid-area: 2 / 1 / 3 / 2; }
-  #pad [data-dir="down"]  { grid-area: 2 / 2 / 3 / 3; }
+  #pad [data-dir="down"]  { grid-area: 3 / 2 / 4 / 3; }
   #pad [data-dir="right"] { grid-area: 2 / 3 / 3 / 4; }
   #pad.float {
     position: fixed; right: 14px; bottom: 14px;
@@ -395,12 +395,12 @@
     .score-card { min-width: 84px; padding: 8px 14px 10px; }
     .score-card b { font-size: 22px; }
     .stats { margin-top: 8px; font-size: 11px; }
-    #pad { grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 52px); gap: 10px; margin-top: 12px; }
+    #pad { grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 52px); gap: 10px; margin-top: 12px; }
     #pad button { border-radius: 14px; font-size: 20px; }
     .cell { font-size: 12px; }
   }
   @media (max-width: 380px) {
-    #pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 48px); gap: 9px; }
+    #pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 48px); gap: 9px; }
     .card input[type="range"] { width: 108px; }
     .tile { font-size: 22px; }
     .tile.small { font-size: 17px; }
