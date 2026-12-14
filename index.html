@@ -61,6 +61,8 @@
     border: 1px solid rgba(255,255,255,.1);
   }
   .icon-snake { background: radial-gradient(90% 90% at 30% 20%, rgba(50,250,100,.22), rgba(50,250,100,.05)); box-shadow: 0 0 26px rgba(50,250,100,.14); }
+  .icon-c2048 { background: radial-gradient(90% 90% at 30% 20%, rgba(90,141,242,.24), rgba(90,141,242,.06)); box-shadow: 0 0 26px rgba(90,141,242,.18); }
+  .icon-tetris { background: radial-gradient(90% 90% at 30% 20%, rgba(242,80,120,.22), rgba(242,80,120,.06)); box-shadow: 0 0 26px rgba(242,80,120,.16); }
   .lobby-meta { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .lobby-name { font-size: 19px; font-weight: 700; letter-spacing: .14em; }
   .lobby-desc { font-size: 12px; color: #76767f; letter-spacing: .03em; }
@@ -186,9 +188,10 @@
   .hint { margin-top: 7px; font-size: 11px; color: #565660; letter-spacing: .06em; }
   #pad {
     display: none;
-    grid-template-columns: repeat(3, 58px);
-    grid-template-rows: repeat(3, 58px);
-    gap: 9px; margin-top: 12px;
+    grid-template-columns: repeat(5, minmax(50px, 1fr));
+    grid-template-rows: repeat(2, 56px);
+    gap: 14px; margin-top: 16px;
+    width: 100%; max-width: 440px;
     user-select: none; -webkit-user-select: none;
   }
   #pad.show { display: grid; }
@@ -198,7 +201,7 @@
     background: linear-gradient(180deg, #1b1b1e, #131315);
     color: var(--accent);
     font-size: 19px; line-height: 1; padding: 0;
-    border-radius: 12px;
+    border-radius: 14px;
     display: flex; align-items: center; justify-content: center;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -210,16 +213,114 @@
     border-color: var(--accent);
     transform: scale(.94);
   }
-  #pad [data-dir="up"]    { grid-area: 1 / 2; }
-  #pad [data-dir="left"]  { grid-area: 2 / 1; }
-  #pad [data-dir="right"] { grid-area: 2 / 3; }
-  #pad [data-dir="down"]  { grid-area: 3 / 2; }
+  #pad [data-dir="left"]  { grid-area: 1 / 1 / 3 / 2; }
+  #pad [data-dir="up"]    { grid-area: 1 / 3 / 2 / 4; }
+  #pad [data-dir="down"]  { grid-area: 2 / 3 / 3 / 4; }
+  #pad [data-dir="right"] { grid-area: 1 / 5 / 3 / 6; }
   #pad.float {
     position: fixed; right: 14px; bottom: 14px;
-    margin: 0; z-index: 5;
+    width: auto; max-width: none;
+    grid-template-columns: repeat(3, 58px);
+    grid-template-rows: repeat(3, 58px);
+    gap: 9px; margin: 0; z-index: 5;
     transform: scale(.9); transform-origin: bottom right;
     opacity: .93;
   }
+  #pad.float [data-dir="up"]    { grid-area: 1 / 2; }
+  #pad.float [data-dir="left"]  { grid-area: 2 / 1; }
+  #pad.float [data-dir="right"] { grid-area: 2 / 3; }
+  #pad.float [data-dir="down"]  { grid-area: 3 / 2; }
+  #pad.float button { border-radius: 12px; }
+
+  /* ---------- 音乐开关 ---------- */
+  .bar-bgm { width: 92px; flex: 0 0 92px; font-size: 13px; }
+  .bar-bgm.on { border-color: var(--accent); color: var(--accent); }
+
+  /* ---------- 2048 ---------- */
+  .c2048-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
+  .c2048-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .c2048-scores { display: flex; gap: 8px; }
+  .c2048-score {
+    min-width: 78px; text-align: center; padding: 6px 10px 7px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--line);
+  }
+  .c2048-score span { display: block; font-size: 10px; color: #7c7c86; letter-spacing: .14em; }
+  .c2048-score b { font-size: 18px; color: #e8e8e8; font-variant-numeric: tabular-nums; }
+  .c2048-score b.hot { color: var(--accent); }
+  .c2048-board {
+    position: relative; width: 100%; aspect-ratio: 1;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+    gap: 9px; padding: 9px; border-radius: 14px;
+    background: #0d0d11; border: 1px solid #1b1b1e;
+    box-shadow: 0 20px 54px rgba(0,0,0,.7), 0 0 48px rgba(77,166,255,.06);
+  }
+  .c2048-cell {
+    border-radius: 9px; background: rgba(255,255,255,.04);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 26px;
+    color: #e8e8e8; font-variant-numeric: tabular-nums;
+  }
+  .c2048-cell.small { font-size: 20px; }
+  .c2048-cell.tiny { font-size: 15px; }
+  .c2048-cell[data-v="2"] { background: #2a2a31; color: #c9c9d2; }
+  .c2048-cell[data-v="4"] { background: #33333c; color: #dedee6; }
+  .c2048-cell[data-v="8"] { background: #b36b2e; color: #fff; box-shadow: 0 0 18px rgba(255,150,50,.25); }
+  .c2048-cell[data-v="16"] { background: #c2541f; color: #fff; box-shadow: 0 0 18px rgba(255,120,40,.3); }
+  .c2048-cell[data-v="32"] { background: #d6452f; color: #fff; box-shadow: 0 0 20px rgba(255,80,50,.35); }
+  .c2048-cell[data-v="64"] { background: #c92f2f; color: #fff; box-shadow: 0 0 20px rgba(255,50,40,.4); }
+  .c2048-cell[data-v="128"] { background: #c9a227; color: #fff; box-shadow: 0 0 22px rgba(255,210,60,.4); }
+  .c2048-cell[data-v="256"] { background: #e0b32d; color: #fff; box-shadow: 0 0 22px rgba(255,220,80,.45); }
+  .c2048-cell[data-v="512"] { background: #d99a1d; color: #fff; box-shadow: 0 0 24px rgba(255,190,40,.5); }
+  .c2048-cell[data-v="1024"] { background: #ff8f27; color: #191108; box-shadow: 0 0 26px rgba(255,150,50,.55); font-size: 18px; }
+  .c2048-cell[data-v="2048"] { background: #ffb23d; color: #191108; box-shadow: 0 0 30px rgba(255,180,60,.65); font-size: 18px; }
+  .c2048-cell[data-v="4096"], .c2048-cell[data-v="8192"] { background: #ff6a45; color: #fff; box-shadow: 0 0 30px rgba(255,90,60,.6); font-size: 16px; }
+  .c2048-cell.new { animation: c2048pop .18s ease-out; }
+  .c2048-cell.merge { animation: c2048pulse .22s ease-out; }
+  @keyframes c2048pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes c2048pulse { 0% { transform: scale(1); } 50% { transform: scale(1.24); } 100% { transform: scale(1); } }
+  .c2048-hint { margin-top: 10px; font-size: 11px; color: #565660; letter-spacing: .06em; }
+  .c2048-overlay { border-radius: 14px; }
+
+  /* ---------- 俄罗斯方块 ---------- */
+  .tetris-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .tetris-top { width: 100%; max-width: 340px; display: flex; justify-content: space-between; gap: 8px; }
+  .tetris-box {
+    flex: 1; text-align: center; padding: 6px 8px 7px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .tetris-box span { font-size: 10px; color: #7c7c86; letter-spacing: .12em; }
+  .tetris-box b { font-size: 16px; color: #e8e8e8; font-variant-numeric: tabular-nums; }
+  .tetris-box canvas { margin-top: 2px; display: block; }
+  .tetris-screen { position: relative; width: 100%; max-width: 340px; }
+  canvas.tetris {
+    display: block; width: 100%; height: auto;
+    border-radius: 10px; background: #0b0b0d;
+    box-shadow: 0 0 0 1px #1b1b1e, 0 20px 54px rgba(0,0,0,.78), 0 0 48px rgba(255,80,120,.08);
+  }
+  .tpad { display: flex; gap: 10px; width: 100%; max-width: 340px; user-select: none; -webkit-user-select: none; }
+  .tpad button {
+    appearance: none; flex: 1; height: 56px;
+    border: 1px solid #2d2d31;
+    background: linear-gradient(180deg, #1b1b1e, #131315);
+    color: #d8d8de; font-size: 17px; line-height: 1; padding: 0;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    transition: transform .07s ease, background .12s ease, border-color .12s ease;
+  }
+  .tpad button:active {
+    background: rgba(120,160,255,.22);
+    border-color: #5a8df2;
+    transform: scale(.94);
+  }
+  .tpad .accent { color: var(--accent); }
+  .tetris-hint { font-size: 11px; color: #565660; letter-spacing: .06em; }
+  .tetris-overlay { border-radius: 10px; }
+  .tetris-overlay h2 { font-size: 22px; }
+  .tetris-overlay h2.over-title { font-size: 22px; }
 
   /* ---------- 触屏 ---------- */
   @supports (height: 100dvh) { html, body { min-height: 100dvh; } }
@@ -244,13 +345,16 @@
     .score-card { min-width: 84px; padding: 8px 14px 10px; }
     .score-card b { font-size: 22px; }
     .stats { margin-top: 8px; font-size: 11px; }
-    #pad { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 8px; margin-top: 10px; }
+    #pad { grid-template-rows: repeat(2, 52px); gap: 12px; margin-top: 12px; }
     #pad button { border-radius: 14px; font-size: 20px; }
     .cell { font-size: 12px; }
   }
   @media (max-width: 380px) {
-    #pad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 7px; }
+    #pad { grid-template-columns: repeat(5, minmax(42px, 1fr)); grid-template-rows: repeat(2, 46px); gap: 9px; }
     .card input[type="range"] { width: 108px; }
+    .c2048-cell { font-size: 20px; }
+    .c2048-cell.small { font-size: 16px; }
+    .tpad button { height: 50px; }
   }
 </style>
 </head>
@@ -270,14 +374,29 @@
       </span>
       <span class="lobby-best" id="snakeBest">最高 0</span>
     </button>
-    <p class="lobby-note">— 更多游戏制作中 —</p>
+    <button type="button" class="lobby-card" data-game="c2048">
+      <span class="lobby-icon icon-c2048">🔢</span>
+      <span class="lobby-meta">
+        <span class="lobby-name">2048</span>
+        <span class="lobby-desc">滑动合并数字，凑出 2048</span>
+      </span>
+      <span class="lobby-best" id="c2048Best">最高 0</span>
+    </button>
+    <button type="button" class="lobby-card" data-game="tetris">
+      <span class="lobby-icon icon-tetris">🧱</span>
+      <span class="lobby-meta">
+        <span class="lobby-name">俄罗斯方块</span>
+        <span class="lobby-desc">消除满行，越叠越紧张</span>
+      </span>
+      <span class="lobby-best" id="tetrisBest">最高 0</span>
+    </button>
   </section>
 
   <section id="screen" class="hide">
     <div class="bar">
       <button type="button" id="btnBack" class="btn ghost back-btn">← 大厅</button>
       <div class="bar-title" id="barTitle">贪吃蛇</div>
-      <div class="bar-side"></div>
+      <button type="button" id="btnBgm" class="btn ghost back-btn bar-bgm" aria-label="背景音乐">♪</button>
     </div>
     <div id="gameMount"></div>
   </section>
@@ -288,9 +407,9 @@
   'use strict';
 
   /* ============ 音效（Web Audio 合成，无外部资源） ============ */
-  var Sfx = (function () {
+  var SharedAC = (function () {
     var ac = null;
-    function ctx() {
+    return function () {
       if (!ac) {
         try {
           var AC = window.AudioContext || window.webkitAudioContext;
@@ -301,7 +420,11 @@
         try { ac.resume(); } catch (e) {}
       }
       return ac;
-    }
+    };
+  })();
+
+  var Sfx = (function () {
+    function ctx() { return SharedAC(); }
     function tone(f0, f1, dur, type, vol, delay) {
       var a = ctx(); if (!a) return;
       var t0 = a.currentTime + (delay || 0);
@@ -352,6 +475,51 @@
   window.addEventListener('pointerdown', unlockAudio, { passive: true, capture: true });
   window.addEventListener('keydown', unlockAudio, { passive: true, capture: true });
 
+  /* ============ 背景音乐（Web Audio 合成循环，默认关） ============ */
+  var Bgm = (function () {
+    var on = false, timer = null, step = 0, nextT = 0;
+    var STEP = 0.22;
+    var MEL = [523, 0, 659, 0, 784, 0, 659, 523, 587, 0, 698, 0, 880, 784, 698, 0];
+    var BAS = [131, 131, 0, 0, 165, 165, 0, 0, 147, 147, 0, 0, 175, 0, 131, 0];
+    function note(f, t, dur, type, vol) {
+      var a = SharedAC(); if (!a || !f) return;
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function scheduler() {
+      var a = SharedAC(); if (!a || !on) return;
+      while (nextT < a.currentTime + 0.6) {
+        var i = step % 16;
+        note(MEL[i], nextT, STEP * 0.9, 'triangle', 0.05);
+        note(BAS[i], nextT, STEP * 0.8, 'sine', 0.06);
+        if (i % 4 === 2) note(6600, nextT, 0.03, 'square', 0.012);
+        nextT += STEP;
+        step++;
+      }
+    }
+    function start() {
+      if (on) return;
+      if (!SharedAC()) return;
+      on = true;
+      step = 0; nextT = SharedAC().currentTime + 0.05;
+      timer = setInterval(scheduler, 120);
+      try { localStorage.setItem('bgm_on', '1'); } catch (e) {}
+    }
+    function stop() {
+      on = false;
+      if (timer) { clearInterval(timer); timer = null; }
+      try { localStorage.setItem('bgm_on', ''); } catch (e) {}
+    }
+    function toggle() { if (on) stop(); else start(); }
+    return { toggle: toggle, isOn: function () { return on; }, start: start, stop: stop };
+  })();
+
   /* ============ 路由 ============ */
   var lobbyEl = document.getElementById('lobby');
   var screenEl = document.getElementById('screen');
@@ -360,20 +528,23 @@
   var current = null;
 
   function refreshLobby() {
-    var sb = 0;
-    try {
-      sb = parseInt(localStorage.getItem('snake_best') || '0', 10) || 0;
-    } catch (e) {}
-    document.getElementById('snakeBest').textContent = '最高 ' + sb;
+    var bests = { snake_best: 'snakeBest', c2048_best: 'c2048Best', tetris_best: 'tetrisBest' };
+    for (var k in bests) {
+      var v = 0;
+      try { v = parseInt(localStorage.getItem(k) || '0', 10) || 0; } catch (e) {}
+      document.getElementById(bests[k]).textContent = '最高 ' + v;
+    }
   }
+
+  var TITLES = { snake: '贪吃蛇', c2048: '2048', tetris: '俄罗斯方块' };
 
   function showGame(name) {
     lobbyEl.classList.add('hide');
     screenEl.classList.remove('hide');
-    barTitle.textContent = '贪吃蛇';
+    barTitle.textContent = TITLES[name] || '游戏';
     if (current && current.unmount) current.unmount();
     mountEl.innerHTML = '';
-    current = Snake.mount(mountEl);
+    current = name === 'c2048' ? C2048.mount(mountEl) : name === 'tetris' ? Tetris.mount(mountEl) : Snake.mount(mountEl);
     Sfx.click();
     window.scrollTo(0, 0);
   }
@@ -395,6 +566,15 @@
     });
   }
   document.getElementById('btnBack').addEventListener('click', backLobby);
+  var btnBgm = document.getElementById('btnBgm');
+  function syncBgmBtn() {
+    var on = Bgm.isOn();
+    btnBgm.textContent = on ? '♪ 开' : '♪ 关';
+    btnBgm.classList.toggle('on', on);
+  }
+  btnBgm.addEventListener('click', function () { Bgm.toggle(); syncBgmBtn(); });
+  syncBgmBtn();
+  try { if (localStorage.getItem('bgm_on') === '1') { Bgm.start(); syncBgmBtn(); } } catch (e) {}
   refreshLobby();
 
   /* ============ 贪吃蛇 ============ */
@@ -956,6 +1136,586 @@
         window.removeEventListener('resize', onResize);
         window.removeEventListener('orientationchange', onResize);
         if (window.visualViewport) window.visualViewport.removeEventListener('resize', onResize);
+        window.removeEventListener('keydown', onKey);
+      }
+
+      return { unmount: unmount };
+    }
+
+    return { mount: mount };
+  })();
+
+  /* ============ 2048 ============ */
+  var C2048 = (function () {
+    var N = 4;
+
+    function mount(root) {
+      root.innerHTML =
+        '<div class="c2048-wrap">' +
+          '<div class="c2048-top">' +
+            '<div class="c2048-scores">' +
+              '<div class="c2048-score"><span>得分</span><b id="c2048Score">0</b></div>' +
+              '<div class="c2048-score"><span>最高</span><b id="c2048Best">0</b></div>' +
+            '</div>' +
+            '<button type="button" id="c2048New" class="btn ghost back-btn">新游戏</button>' +
+          '</div>' +
+          '<div class="c2048-board" id="c2048Board">' +
+            '<div class="overlay c2048-overlay hide" id="c2048Over">' +
+              '<h2 class="over-title" id="c2048OverTitle">游戏结束</h2>' +
+              '<div class="score-card"><span>得分</span><b id="c2048Final">0</b></div>' +
+              '<button type="button" id="c2048Retry" class="btn primary">再来一局</button>' +
+              '<button type="button" id="c2048Home" class="btn ghost">返回大厅</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="c2048-hint">方向键 / WASD 移动 · 手机上滑动屏幕</div>' +
+        '</div>';
+
+      var boardEl = document.getElementById('c2048Board');
+      var scoreEl = document.getElementById('c2048Score');
+      var bestEl = document.getElementById('c2048Best');
+      var overEl = document.getElementById('c2048Over');
+      var overTitle = document.getElementById('c2048OverTitle');
+      var finalEl = document.getElementById('c2048Final');
+
+      var cells = [];
+      for (var i = 0; i < N * N; i++) {
+        var d = document.createElement('div');
+        d.className = 'c2048-cell';
+        boardEl.insertBefore(d, overEl);
+        cells.push(d);
+      }
+
+      var grid = [], score = 0, best = 0, over = false, won = false;
+      try { best = parseInt(localStorage.getItem('c2048_best') || '0', 10) || 0; } catch (e) {}
+      bestEl.textContent = String(best);
+
+      function addRandom() {
+        var empty = [];
+        for (var i = 0; i < N * N; i++) if (!grid[i]) empty.push(i);
+        if (!empty.length) return;
+        var p = empty[Math.floor(Math.random() * empty.length)];
+        grid[p] = Math.random() < 0.9 ? 2 : 4;
+      }
+
+      function sync() {
+        scoreEl.textContent = String(score);
+        if (score > best) {
+          best = score;
+          try { localStorage.setItem('c2048_best', String(best)); } catch (e) {}
+        }
+        bestEl.textContent = String(best);
+      }
+
+      function render() {
+        for (var i = 0; i < N * N; i++) {
+          var v = grid[i];
+          var el = cells[i];
+          el.textContent = v || '';
+          el.classList.remove('small', 'tiny');
+          if (v) {
+            el.setAttribute('data-v', String(v));
+            if (v >= 10000) el.classList.add('tiny');
+            else if (v >= 1000) el.classList.add('small');
+          } else {
+            el.removeAttribute('data-v');
+          }
+          el.classList.remove('new', 'merge');
+        }
+      }
+
+      function newGame() {
+        grid = [];
+        for (var i = 0; i < N * N; i++) grid.push(0);
+        score = 0; over = false; won = false;
+        overEl.classList.add('hide');
+        addRandom(); addRandom();
+        render();
+        sync();
+      }
+
+      function slideLine(arr) {
+        var res = [], gained = 0;
+        for (var i = 0; i < arr.length; i++) {
+          var v = arr[i];
+          if (!v) continue;
+          if (res.length && res[res.length - 1] === v) {
+            res[res.length - 1] = v * 2;
+            gained += v * 2;
+          } else {
+            res.push(v);
+          }
+        }
+        while (res.length < arr.length) res.push(0);
+        var moved = false;
+        for (var j = 0; j < arr.length; j++) {
+          if (arr[j] !== res[j]) moved = true;
+          arr[j] = res[j];
+        }
+        return { moved: moved, gained: gained };
+      }
+
+      function move(dir) {
+        if (over) return;
+        var moved = false, gained = 0;
+        var i, j, line, r;
+        if (dir === 0 || dir === 1) {
+          for (i = 0; i < N; i++) {
+            line = [];
+            for (j = 0; j < N; j++) line.push(grid[i * N + (dir === 0 ? j : N - 1 - j)]);
+            r = slideLine(line);
+            if (r.moved) moved = true;
+            gained += r.gained;
+            for (j = 0; j < N; j++) grid[i * N + (dir === 0 ? j : N - 1 - j)] = line[j];
+          }
+        } else {
+          for (j = 0; j < N; j++) {
+            line = [];
+            for (i = 0; i < N; i++) line.push(grid[(dir === 2 ? i : N - 1 - i) * N + j]);
+            r = slideLine(line);
+            if (r.moved) moved = true;
+            gained += r.gained;
+            for (i = 0; i < N; i++) grid[(dir === 2 ? i : N - 1 - i) * N + j] = line[i];
+          }
+        }
+        if (!moved) return;
+        score += gained;
+        addRandom();
+        render();
+        sync();
+        if (gained > 0) Sfx.eat(); else Sfx.unflag();
+        if (!won) {
+          var has2048 = false;
+          for (i = 0; i < N * N; i++) if (grid[i] === 2048) { has2048 = true; break; }
+          if (has2048) {
+            won = true;
+            overTitle.textContent = '你赢了！';
+            finalEl.textContent = String(score);
+            overEl.classList.remove('hide');
+            Sfx.win();
+            return;
+          }
+        }
+        if (isDead()) {
+          over = true;
+          overTitle.textContent = '游戏结束';
+          finalEl.textContent = String(score);
+          overEl.classList.remove('hide');
+          Sfx.die();
+        }
+      }
+
+      function isDead() {
+        for (var i = 0; i < N * N; i++) {
+          if (!grid[i]) return false;
+          var x = i % N, y = Math.floor(i / N);
+          if (x < N - 1 && grid[i] === grid[i + 1]) return false;
+          if (y < N - 1 && grid[i] === grid[i + N]) return false;
+        }
+        return true;
+      }
+
+      function onKey(e) {
+        var k = (e.key || '').toLowerCase();
+        var d = null;
+        if (k === 'arrowleft' || k === 'a') d = 0;
+        else if (k === 'arrowright' || k === 'd') d = 1;
+        else if (k === 'arrowup' || k === 'w') d = 2;
+        else if (k === 'arrowdown' || k === 's') d = 3;
+        if (d !== null) { move(d); e.preventDefault(); }
+      }
+
+      var touch = null;
+      function onTouchStart(e) {
+        var t = e.changedTouches[0];
+        if (t) touch = { x: t.clientX, y: t.clientY };
+      }
+      function onTouchEnd(e) {
+        if (!touch) return;
+        var t = e.changedTouches[0];
+        if (!t) { touch = null; return; }
+        var dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+        touch = null;
+        if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
+        move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 0) : (dy > 0 ? 3 : 2));
+      }
+
+      document.getElementById('c2048New').addEventListener('click', function () { Sfx.click(); newGame(); });
+      document.getElementById('c2048Retry').addEventListener('click', function () { Sfx.click(); newGame(); });
+      document.getElementById('c2048Home').addEventListener('click', backLobby);
+      window.addEventListener('keydown', onKey, { passive: false });
+      boardEl.addEventListener('touchstart', onTouchStart, { passive: true });
+      boardEl.addEventListener('touchend', onTouchEnd, { passive: false });
+
+      newGame();
+
+      function unmount() {
+        window.removeEventListener('keydown', onKey);
+      }
+
+      return { unmount: unmount };
+    }
+
+    return { mount: mount };
+  })();
+
+  /* ============ 俄罗斯方块 ============ */
+  var Tetris = (function () {
+    var COLS = 10, ROWS = 20, CELL = 24;
+    var SHAPES = [
+      { color: '#37d6e0', m: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]] },
+      { color: '#f2d74a', m: [[1,1],[1,1]] },
+      { color: '#b06ce8', m: [[0,1,0],[1,1,1],[0,0,0]] },
+      { color: '#5ad269', m: [[0,1,1],[1,1,0],[0,0,0]] },
+      { color: '#ef5350', m: [[1,1,0],[0,1,1],[0,0,0]] },
+      { color: '#5a8df2', m: [[1,0,0],[1,1,1],[0,0,0]] },
+      { color: '#f2913a', m: [[0,0,1],[1,1,1],[0,0,0]] }
+    ];
+    var SCORE_T = [0, 100, 300, 500, 800];
+
+    function rotM(m) {
+      var s = m.length, r = [];
+      for (var c = 0; c < s; c++) {
+        r.push([]);
+        for (var r2 = s - 1; r2 >= 0; r2--) r[c].push(m[r2][c]);
+      }
+      return r;
+    }
+
+    function mount(root) {
+      root.innerHTML =
+        '<div class="tetris-wrap">' +
+          '<div class="tetris-top">' +
+            '<div class="tetris-box"><span>得分</span><b id="tScore">0</b></div>' +
+            '<div class="tetris-box"><span>最高</span><b id="tBest">0</b></div>' +
+            '<div class="tetris-box"><span>下一块</span><canvas id="tNext" width="56" height="56"></canvas></div>' +
+          '</div>' +
+          '<div class="tetris-screen">' +
+            '<canvas id="cvTetris" class="tetris"></canvas>' +
+            '<div class="overlay tetris-overlay hide" id="tOver">' +
+              '<h2 class="over-title">游戏结束</h2>' +
+              '<div class="scores">' +
+                '<div class="score-card"><span>得分</span><b id="tFinal">0</b></div>' +
+                '<div class="score-card"><span>最高</span><b id="tFinalBest">0</b></div>' +
+              '</div>' +
+              '<button type="button" id="tRetry" class="btn primary">重新开始</button>' +
+              '<button type="button" id="tHome" class="btn ghost">返回大厅</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="tpad">' +
+            '<button type="button" data-t="left" aria-label="左">◀</button>' +
+            '<button type="button" data-t="rot" aria-label="旋转">⟳</button>' +
+            '<button type="button" data-t="down" aria-label="下">▼</button>' +
+            '<button type="button" data-t="drop" class="accent" aria-label="落底">⤓</button>' +
+            '<button type="button" data-t="right" aria-label="右">▶</button>' +
+          '</div>' +
+          '<div class="tetris-hint">←→ 移动 · ↑/X 旋转 · ↓ 加速 · 空格落底 · P 暂停</div>' +
+        '</div>';
+
+      var cv = document.getElementById('cvTetris');
+      var c2 = cv.getContext('2d');
+      var ncv = document.getElementById('tNext');
+      var nc = ncv.getContext('2d');
+      var scoreEl = document.getElementById('tScore');
+      var bestEl = document.getElementById('tBest');
+      var overEl = document.getElementById('tOver');
+      var finalEl = document.getElementById('tFinal');
+      var finalBestEl = document.getElementById('tFinalBest');
+
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = COLS * CELL * dpr;
+      cv.height = ROWS * CELL * dpr;
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var board = [], cur = null, nextIdx = 0;
+      var score = 0, best = 0, lines = 0, level = 1;
+      var state = 'ready';
+      var dropMs = 760, acc = 0, lastT = 0;
+      var softDrop = false;
+      var rafId = 0, alive = true;
+      var tPrev = performance.now();
+
+      try { best = parseInt(localStorage.getItem('tetris_best') || '0', 10) || 0; } catch (e) {}
+      bestEl.textContent = String(best);
+
+      function sync() {
+        scoreEl.textContent = String(score);
+        if (score > best) {
+          best = score;
+          try { localStorage.setItem('tetris_best', String(best)); } catch (e) {}
+        }
+        bestEl.textContent = String(best);
+      }
+
+      function newGame() {
+        board = [];
+        for (var y = 0; y < ROWS; y++) {
+          board.push([]);
+          for (var x = 0; x < COLS; x++) board[y].push(0);
+        }
+        score = 0; lines = 0; level = 1;
+        dropMs = 760; acc = 0; softDrop = false;
+        state = 'playing';
+        overEl.classList.add('hide');
+        nextIdx = Math.floor(Math.random() * SHAPES.length);
+        spawn();
+        sync();
+      }
+
+      function spawn() {
+        cur = {
+          idx: nextIdx,
+          m: SHAPES[nextIdx].m.map(function (row) { return row.slice(); }),
+          x: Math.floor((COLS - SHAPES[nextIdx].m.length) / 2),
+          y: 0
+        };
+        nextIdx = Math.floor(Math.random() * SHAPES.length);
+        if (collidesM(cur.m, cur.x, cur.y)) {
+          state = 'dead';
+          finalEl.textContent = String(score);
+          finalBestEl.textContent = String(best);
+          overEl.classList.remove('hide');
+          Sfx.die();
+          try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+        }
+      }
+
+      function collidesM(m, px, py) {
+        var s = m.length;
+        for (var r = 0; r < s; r++) {
+          for (var c = 0; c < s; c++) {
+            if (!m[r][c]) continue;
+            var x = px + c, y = py + r;
+            if (x < 0 || x >= COLS || y >= ROWS) return true;
+            if (y >= 0 && board[y][x]) return true;
+          }
+        }
+        return false;
+      }
+
+      function moveLeft() {
+        if (state !== 'playing') return;
+        if (!collidesM(cur.m, cur.x - 1, cur.y)) { cur.x--; Sfx.unflag(); }
+      }
+      function moveRight() {
+        if (state !== 'playing') return;
+        if (!collidesM(cur.m, cur.x + 1, cur.y)) { cur.x++; Sfx.unflag(); }
+      }
+      function softStep() {
+        if (state !== 'playing') return;
+        if (!collidesM(cur.m, cur.x, cur.y + 1)) cur.y++;
+        else lock();
+      }
+      function hardDrop() {
+        if (state !== 'playing') return;
+        while (!collidesM(cur.m, cur.x, cur.y + 1)) cur.y++;
+        Sfx.click();
+        lock();
+      }
+      function tryRotate() {
+        if (state !== 'playing') return;
+        var m = rotM(cur.m);
+        var kicks = [0, -1, 1, -2, 2];
+        for (var i = 0; i < kicks.length; i++) {
+          if (!collidesM(m, cur.x + kicks[i], cur.y)) {
+            cur.m = m; cur.x += kicks[i];
+            Sfx.flag();
+            return;
+          }
+        }
+      }
+
+      function lock() {
+        var s = cur.m.length;
+        for (var r = 0; r < s; r++) {
+          for (var c = 0; c < s; c++) {
+            if (!cur.m[r][c]) continue;
+            var x = cur.x + c, y = cur.y + r;
+            if (y < 0) { state = 'dead'; break; }
+            board[y][x] = SHAPES[cur.idx].color;
+          }
+        }
+        if (state === 'dead') {
+          finalEl.textContent = String(score);
+          finalBestEl.textContent = String(best);
+          overEl.classList.remove('hide');
+          Sfx.die();
+          return;
+        }
+        clearLines();
+        spawn();
+      }
+
+      function clearLines() {
+        var cleared = 0;
+        for (var y = ROWS - 1; y >= 0; y--) {
+          var full = true;
+          for (var x = 0; x < COLS; x++) if (!board[y][x]) { full = false; break; }
+          if (full) {
+            cleared++;
+            board.splice(y, 1);
+            board.unshift([]);
+            for (var x2 = 0; x2 < COLS; x2++) board[0].push(0);
+            y++;
+          }
+        }
+        if (cleared > 0) {
+          score += SCORE_T[cleared] * level;
+          lines += cleared;
+          level = Math.floor(lines / 10) + 1;
+          dropMs = Math.max(90, 760 - (level - 1) * 65);
+          Sfx.win();
+          sync();
+        }
+      }
+
+      function ghostY() {
+        var gy = cur.y;
+        while (!collidesM(cur.m, cur.x, gy + 1)) gy++;
+        return gy;
+      }
+
+      function draw() {
+        c2.fillStyle = '#0b0b0d';
+        c2.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+
+        c2.strokeStyle = 'rgba(255,255,255,.035)';
+        c2.lineWidth = 1;
+        for (var x = 1; x < COLS; x++) {
+          c2.beginPath(); c2.moveTo(x * CELL + .5, 0); c2.lineTo(x * CELL + .5, ROWS * CELL); c2.stroke();
+        }
+        for (var y = 1; y < ROWS; y++) {
+          c2.beginPath(); c2.moveTo(0, y * CELL + .5); c2.lineTo(COLS * CELL, y * CELL + .5); c2.stroke();
+        }
+
+        var bx, by, color;
+        for (y = 0; y < ROWS; y++) {
+          for (x = 0; x < COLS; x++) {
+            color = board[y][x];
+            if (!color) continue;
+            c2.fillStyle = color;
+            c2.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+            c2.fillStyle = 'rgba(255,255,255,.14)';
+            c2.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, 3);
+          }
+        }
+
+        if (cur && state !== 'dead') {
+          var gy = ghostY();
+          if (gy > cur.y) {
+            c2.strokeStyle = 'rgba(255,255,255,.38)';
+            c2.lineWidth = 2;
+            var s = cur.m.length;
+            for (var r = 0; r < s; r++) {
+              for (var c = 0; c < s; c++) {
+                if (!cur.m[r][c]) continue;
+                c2.strokeRect((cur.x + c) * CELL + 2.5, (gy + r) * CELL + 2.5, CELL - 5, CELL - 5);
+              }
+            }
+          }
+          color = SHAPES[cur.idx].color;
+          for (r = 0; r < s; r++) {
+            for (c = 0; c < s; c++) {
+              if (!cur.m[r][c]) continue;
+              bx = (cur.x + c) * CELL; by = (cur.y + r) * CELL;
+              if (by < 0) continue;
+              c2.fillStyle = color;
+              c2.fillRect(bx + 1, by + 1, CELL - 2, CELL - 2);
+              c2.fillStyle = 'rgba(255,255,255,.18)';
+              c2.fillRect(bx + 1, by + 1, CELL - 2, 3);
+            }
+          }
+        }
+
+        if (state === 'paused') {
+          c2.fillStyle = 'rgba(6,6,8,.72)';
+          c2.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+          c2.fillStyle = '#E8E8E8';
+          c2.font = 'bold 26px Consolas, "Microsoft YaHei", monospace';
+          c2.textAlign = 'center';
+          c2.textBaseline = 'middle';
+          c2.fillText('已暂停', COLS * CELL / 2, ROWS * CELL / 2 - 10);
+          c2.font = '13px Consolas, "Microsoft YaHei", monospace';
+          c2.fillStyle = '#6E6E76';
+          c2.fillText('按 P 继续', COLS * CELL / 2, ROWS * CELL / 2 + 18);
+        }
+
+        // next 预览
+        nc.clearRect(0, 0, 56, 56);
+        var nm = SHAPES[nextIdx].m, ns = nm.length;
+        var pad = Math.floor((56 - ns * 10) / 2);
+        nc.fillStyle = SHAPES[nextIdx].color;
+        for (var nr = 0; nr < ns; nr++) {
+          for (var nc2 = 0; nc2 < ns; nc2++) {
+            if (nm[nr][nc2]) nc.fillRect(pad + nc2 * 10 + 1, pad + nr * 10 + 1, 8, 8);
+          }
+        }
+      }
+
+      function loop(t) {
+        if (!alive) return;
+        var dt = Math.min(t - lastT, 200);
+        lastT = t;
+        if (state === 'playing') {
+          acc += dt;
+          var iv = softDrop ? 45 : dropMs;
+          while (acc >= iv) {
+            acc -= iv;
+            softStep();
+            if (state !== 'playing') break;
+          }
+        }
+        draw();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function onKey(e) {
+        var k = (e.key || '').toLowerCase();
+        if (k === 'arrowleft' || k === 'a') { moveLeft(); e.preventDefault(); }
+        else if (k === 'arrowright' || k === 'd') { moveRight(); e.preventDefault(); }
+        else if (k === 'arrowup' || k === 'w' || k === 'x') { tryRotate(); e.preventDefault(); }
+        else if (k === 'arrowdown' || k === 's') { softStep(); e.preventDefault(); }
+        else if (k === ' ') { hardDrop(); e.preventDefault(); }
+        else if (k === 'p') {
+          if (state === 'playing') state = 'paused';
+          else if (state === 'paused') state = 'playing';
+          e.preventDefault();
+        } else if (k === 'r') {
+          newGame(); e.preventDefault();
+        }
+      }
+
+      var tp = document.querySelector('.tpad');
+      var holdTimer = null;
+      tp.addEventListener('pointerdown', function (e) {
+        var btn = e.target.closest ? e.target.closest('button[data-t]') : null;
+        if (!btn) return;
+        e.preventDefault();
+        var act = btn.getAttribute('data-t');
+        if (act === 'left') { moveLeft(); holdTimer = setInterval(moveLeft, 150); }
+        else if (act === 'right') { moveRight(); holdTimer = setInterval(moveRight, 150); }
+        else if (act === 'down') { softStep(); holdTimer = setInterval(softStep, 85); }
+        else if (act === 'rot') { tryRotate(); }
+        else if (act === 'drop') { hardDrop(); }
+      });
+      function stopHold() {
+        if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+      }
+      tp.addEventListener('pointerup', stopHold);
+      tp.addEventListener('pointerleave', stopHold);
+      tp.addEventListener('pointercancel', stopHold);
+
+      document.getElementById('tRetry').addEventListener('click', function () { Sfx.start(); newGame(); });
+      document.getElementById('tHome').addEventListener('click', backLobby);
+      window.addEventListener('keydown', onKey, { passive: false });
+
+      newGame();
+      lastT = performance.now();
+      rafId = requestAnimationFrame(loop);
+
+      function unmount() {
+        alive = false;
+        stopHold();
+        if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener('keydown', onKey);
       }
 
