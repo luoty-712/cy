@@ -314,7 +314,18 @@
   .c2048-diff {
     margin-top: 2px; width: 100%; display: flex; justify-content: center;
   }
-  .c2048-diff .btn { min-width: 0; width: auto; padding: 7px 16px; font-size: 12px; border-radius: 999px; color: var(--accent); border-color: rgba(255,150,50,.35); }
+  .c2048-diff .btn {
+    min-width: 0; width: 100%;
+    padding: 12px 16px; font-size: 15px; font-weight: 700; letter-spacing: .03em;
+    border-radius: 12px; border: none; color: #1a1206;
+    background: linear-gradient(135deg, #ffb347, #ff8c42);
+    box-shadow: 0 3px 0 #b35c1e, 0 6px 14px rgba(255,140,66,.25);
+    transition: transform .12s, box-shadow .12s, filter .12s;
+  }
+  .c2048-diff .btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #b35c1e, 0 3px 8px rgba(255,140,66,.2);
+  }
 
   /* ---------- 俄罗斯方块 ---------- */
   .tetris-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -1221,7 +1232,7 @@
               '<button type="button" id="c2048New" class="btn ghost back-btn">新游戏</button>' +
             '</div>' +
           '</div>' +
-          '<div class="c2048-diff"><button type="button" id="c2048Diff" class="btn ghost">' + SIZES[sizeIdx].label + ' · 目标 ' + SIZES[sizeIdx].goal + '</button></div>' +
+          '<div class="c2048-diff"><button type="button" id="c2048Diff" class="btn ghost">难度 ' + SIZES[sizeIdx].label + ' · 目标 ' + SIZES[sizeIdx].goal + ' ▸</button></div>' +
           '<div class="c2048-board sz' + N + '" id="c2048Board">' +
             '<div class="c2048-tiles" id="c2048Tiles"></div>' +
             '<div class="overlay c2048-overlay hide" id="c2048Over">' +
@@ -1563,7 +1574,7 @@
         boardEl.style.gridTemplateRows = 'repeat(' + N + ', 1fr)';
         boardEl.className = 'c2048-board sz' + N;
         try { localStorage.setItem('c2048_size', String(sizeIdx)); } catch (e) {}
-        diffEl.textContent = SIZES[sizeIdx].label + ' · 目标 ' + SIZES[sizeIdx].goal;
+        diffEl.textContent = '难度 ' + SIZES[sizeIdx].label + ' · 目标 ' + SIZES[sizeIdx].goal + ' ▸';
         if (isTouch) hintEl.textContent = '滑动屏幕移动 · ↶ 撤回 · 目标 ' + goal;
         buildCells();
         try { best = parseInt(localStorage.getItem(bestKey()) || '0', 10) || 0; } catch (e) {}
