@@ -379,7 +379,7 @@
   #screen.xj-mode { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 40; background: #05060c; overflow: hidden; }
   #screen.xj-mode .bar { display: none; }
   #screen.xj-mode #gameMount { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  #screen.xj-mode .xingji-wrap { position: relative; width: 100%; height: 100%; max-width: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #screen.xj-mode .xingji-wrap { position: relative; width: auto; height: auto; max-width: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #screen.xj-mode canvas.xingji { border-radius: 0; box-shadow: none; background: #05060c; }
   .xj-rotate { display: none; position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4; padding: 4px 14px; border-radius: 999px; font-size: 11px; letter-spacing: .08em; color: rgba(255,255,255,.7); background: rgba(8,12,20,.45); white-space: nowrap; }
   @media (orientation: portrait) { .xj-rotate { display: inline-block; } }
@@ -390,10 +390,16 @@
     box-shadow: 0 0 0 1px #1b1b1e, 0 20px 54px rgba(0,0,0,.78), 0 0 54px rgba(255,190,80,.09);
   }
   .xingji-hud {
-    position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px));
     display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
     pointer-events: none; z-index: 2;
   }
+  .xingji-wrap:not(.xj-playing) .xingji-hud, .xingji-wrap:not(.xj-playing) .xj-pause { display: none; }
+  .xingji-wrap.xj-out canvas { opacity: 0; transition: opacity .7s ease; }
+  .xingji-wrap.xj-out .xingji-hud, .xingji-wrap.xj-out .xj-pause { opacity: 0; transition: opacity .5s ease; }
+  .xingji-wrap canvas { transition: opacity .3s ease; }
+  .xj-endnote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; font-size: 20px; letter-spacing: .18em; color: rgba(255,255,255,.95); text-shadow: 0 1px 10px rgba(0,0,0,.45); pointer-events: none; opacity: 0; transition: opacity .6s ease; white-space: nowrap; }
+  .xj-endnote.show { opacity: 1; }
   .xj-hud-line {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 11px; letter-spacing: .04em;
@@ -678,6 +684,8 @@
     if (h > vh) { h = vh; w = vh * r; }
     cv.style.width = Math.floor(w) + 'px';
     cv.style.height = Math.floor(h) + 'px';
+    var wrap = screenEl.querySelector('.xingji-wrap');
+    if (wrap) { wrap.style.width = Math.floor(w) + 'px'; wrap.style.height = Math.floor(h) + 'px'; }
   }
   window.addEventListener('resize', relayoutXj);
   window.addEventListener('orientationchange', function () { relayoutXj(); setTimeout(relayoutXj, 300); });
@@ -2176,7 +2184,7 @@
 var Xingji = (function () {
   var W = 768, H = 360;
   var HOR = 204, ARC = 152;
-  var DAY_LEN = 5, SEASON_DAYS = 12;
+  var DAY_LEN = 3, SEASON_DAYS = 12;
   var mountEl = null, cv = null, g2 = null;
   var RAF = 0, LAST = 0, keys = {}, press = null, DPR = 1, idleT = 0;
   var G = null;
@@ -2231,7 +2239,8 @@ var Xingji = (function () {
     var s = segOf(wx);
     if (((s % 3) + 3) % 3 !== 2) return false;
     var local = wx - s * 1500;
-    return Math.abs(local - 750) < 340;
+    var w = 250 + 110 * Math.sin(local / 1500 * 6.283 * 1.5 + 0.6) + 40 * Math.sin(local / 1500 * 6.283 * 4);
+    return Math.abs(local - 750) < w;
   }
   function gY(wx) {
     var sx = (wx - G.camX) + G.px;
@@ -2463,6 +2472,51 @@ var Xingji = (function () {
         if (G.zen) { st.pull = true; continue; }
         G.stars.splice(i, 1);
         G.blacks.push({ x: G.camX - 50, y: st.y || -20, state: 'back', age: 0, vx: 0, vy: 0, chase: false, ph: Math.random() * 6.28, lvl: 0 });
+        var mixpY = gY(G.camX - 50) + (st.y || -20);
+        for (var mb = 0; mb < 8; mb++) G.parts.push({ x: G.px - 16, y: mixpY, vx: rnd(-60, 20), vy: rnd(-40, 40), life: rnd(0.35, 0.7), col: '#241c32', r: rnd(1.6, 3.6) });
+      }
+    }
+
+    // 小粉跟随：高度呼应 + 主动迎击
+    if (G.pinkFollower) {
+      var pf = G.pinkFollower;
+      pf.cd = Math.max(0, (pf.cd || 0) - dt);
+      var pgy = gY(G.camX);
+      var pAirNow = G.py < pgy - 34;
+      var ptx = G.px - 38, pty = G.py + (pAirNow ? 42 : -42) + Math.sin(G.t * 2.2) * 4;
+      var pBest = 190, pBestIdx = -1, pBestX = 0, pBestY = 0;
+      if (pf.cd <= 0) {
+        for (var pbi = 0; pbi < G.blacks.length; pbi++) {
+          var pbb = G.blacks[pbi];
+          if (pbb.state !== 'chase') continue;
+          var pbsx = pbb.x - G.camX, pbsy = (gY(pbb.x) + pbb.y) - G.py;
+          var pbdd = Math.sqrt(pbsx * pbsx + pbsy * pbsy);
+          if (pbdd < pBest) { pBest = pbdd; pBestIdx = pbi; pBestX = G.px + pbsx; pBestY = G.py + pbsy; }
+        }
+      }
+      if (pBestIdx >= 0) {
+        if (pBest < 42) {
+          G.blacks.splice(pBestIdx, 1);
+          pf.hits--;
+          pf.cd = 2.6;
+          sfxTone(900, 1400, 0.12, 'sine', 0.14);
+          for (var pfp = 0; pfp < 10; pfp++) G.parts.push({ x: pBestX, y: pBestY, vx: rnd(-110, 110), vy: rnd(-110, 60), life: 0.45, col: '#ffb0d0', r: rnd(1.4, 3) });
+          if (pf.hits <= 0) {
+            G.pinkFollower = null;
+            for (var pq = G.blacks.length - 1; pq >= 0; pq--) {
+              var pqx = G.blacks[pq].x - G.camX, pqy = (gY(G.blacks[pq].x) + G.blacks[pq].y) - G.py;
+              if (Math.sqrt(pqx * pqx + pqy * pqy) < 300) G.blacks.splice(pq, 1);
+            }
+            G.flashT = 0.22;
+            sfxTone(300, 1200, 0.3, 'sine', 0.2);
+            for (var pq2 = 0; pq2 < 20; pq2++) G.parts.push({ x: pBestX, y: pBestY, vx: rnd(-170, 170), vy: rnd(-170, 60), life: rnd(0.4, 0.8), col: '#ffb0d0', r: rnd(1.5, 3.4) });
+          }
+        } else { ptx = pBestX; pty = pBestY; }
+      }
+      if (G.pinkFollower) {
+        G.pinkFollower.x += (ptx - G.pinkFollower.x) * Math.min(1, dt * 6);
+        G.pinkFollower.y += (pty - G.pinkFollower.y) * Math.min(1, dt * 6);
+        G.pinkFollower.ang += dt * 2.2;
       }
     }
 
@@ -2606,7 +2660,7 @@ var Xingji = (function () {
         sfxTone(700, 980, 0.1, 'sine', 0.12);
         if (G.pinkMeet >= 3) {
           G.pinkMeet = 0;
-          G.pinkFollower = { hits: 5, ang: 0 };
+          G.pinkFollower = { hits: 5, ang: 0, x: G.px - 38, y: G.py - 42, cd: 1.2 };
           G.nextPinkAt = G.t + 30;
           sfxTone(520, 1040, 0.2, 'sine', 0.15);
           G.pinkWild = null;
@@ -2666,12 +2720,22 @@ var Xingji = (function () {
     for (var p = 0; p < 26; p++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-180, 180), vy: rnd(-220, -40), life: rnd(0.4, 0.9), col: Math.random() < 0.5 ? '#ffe9a0' : '#ffffff', r: rnd(1, 3) });
     var best = parseInt(localStorage.getItem('xingji_best') || '0', 10);
     if (G.day > best) { localStorage.setItem('xingji_best', String(G.day)); best = G.day; }
-    $id('xjOverDays').textContent = '本次旅程 ' + G.day + ' 天';
-    $id('xjOverGot').textContent = '收集星光 ' + G.totalGot;
+    var endNote = $id('xjEndNote');
+    if (endNote) { endNote.textContent = '旅程 ' + G.day + ' 天 · 星光 ' + G.totalGot; endNote.classList.add('show'); }
+    var wrapEl = $id('xjWrap');
+    if (wrapEl) wrapEl.classList.remove('xj-playing');
     setTimeout(function () {
       if (!G || !G.dead) return;
-      $id('xjOver').classList.remove('hide');
-    }, 900);
+      var wl = $id('xjWrap'); if (wl) wl.classList.add('xj-out');
+    }, 700);
+    setTimeout(function () {
+      if (!G || !G.dead) return;
+      G = null;
+      var wr = $id('xjWrap'); if (wr) wr.classList.remove('xj-out');
+      var en = $id('xjEndNote'); if (en) en.classList.remove('show');
+      var st = $id('xjStart'); if (st) st.classList.remove('hide');
+      var sb = $id('xjStartBest'); if (sb) sb.textContent = '最长的旅程：' + best + ' 天';
+    }, 1400);
   }
 
   // ---------- 绘制 ----------
@@ -2701,18 +2765,41 @@ var Xingji = (function () {
     g2.beginPath(); g2.arc(x, baseY - th, 2.6 * sc, 0, 6.283); g2.fill();
   }
 
-  function drawTree(x, baseY, sc, col) {
+  function drawTree(x, baseY, sc, col, style) {
     g2.globalAlpha = 0.92;
     g2.fillStyle = '#7a6a52';
-    g2.fillRect(x - 1.1 * sc, baseY - 13 * sc, 2.2 * sc, 13 * sc);
+    g2.fillRect(x - 1.1 * sc, baseY - 15 * sc, 2.2 * sc, 15 * sc);
     g2.fillStyle = col;
-    g2.beginPath();
-    g2.arc(x, baseY - 20 * sc, 9 * sc, 0, 6.283);
-    g2.arc(x - 6.5 * sc, baseY - 15 * sc, 6 * sc, 0, 6.283);
-    g2.arc(x + 6.5 * sc, baseY - 15 * sc, 6 * sc, 0, 6.283);
-    g2.fill();
-    g2.fillStyle = 'rgba(255,255,255,0.5)';
-    g2.beginPath(); g2.arc(x - 3 * sc, baseY - 22 * sc, 2.2 * sc, 0, 6.283); g2.fill();
+    var st = style || 0;
+    if (st === 2) {
+      g2.beginPath();
+      g2.moveTo(x, baseY - 34 * sc);
+      g2.lineTo(x + 9 * sc, baseY - 15 * sc);
+      g2.lineTo(x + 4 * sc, baseY - 15 * sc);
+      g2.lineTo(x + 11 * sc, baseY - 4 * sc);
+      g2.lineTo(x - 11 * sc, baseY - 4 * sc);
+      g2.lineTo(x - 4 * sc, baseY - 15 * sc);
+      g2.lineTo(x - 9 * sc, baseY - 15 * sc);
+      g2.closePath(); g2.fill();
+      g2.fillStyle = 'rgba(255,255,255,0.45)';
+      g2.beginPath(); g2.arc(x - 2 * sc, baseY - 25 * sc, 1.8 * sc, 0, 6.283); g2.fill();
+    } else if (st === 1) {
+      g2.beginPath();
+      g2.arc(x, baseY - 24 * sc, 8 * sc, 0, 6.283);
+      g2.arc(x - 6 * sc, baseY - 17 * sc, 5.5 * sc, 0, 6.283);
+      g2.arc(x + 6 * sc, baseY - 17 * sc, 5.5 * sc, 0, 6.283);
+      g2.fill();
+      g2.fillStyle = 'rgba(255,255,255,0.5)';
+      g2.beginPath(); g2.arc(x - 2.5 * sc, baseY - 26 * sc, 2 * sc, 0, 6.283); g2.fill();
+    } else {
+      g2.beginPath();
+      g2.arc(x, baseY - 20 * sc, 9 * sc, 0, 6.283);
+      g2.arc(x - 6.5 * sc, baseY - 15 * sc, 6 * sc, 0, 6.283);
+      g2.arc(x + 6.5 * sc, baseY - 15 * sc, 6 * sc, 0, 6.283);
+      g2.fill();
+      g2.fillStyle = 'rgba(255,255,255,0.5)';
+      g2.beginPath(); g2.arc(x - 3 * sc, baseY - 22 * sc, 2.2 * sc, 0, 6.283); g2.fill();
+    }
     g2.globalAlpha = 1;
   }
 
@@ -2784,7 +2871,7 @@ var Xingji = (function () {
     for (var ti = 0; ti < idleTrees.length; ti++) {
       var tx = idleTrees[ti][0], tsc = idleTrees[ti][1];
       var td = (tx - W / 2) / (W / 2);
-      drawTree(tx, HOR + ARC * td * td + 2, tsc, s.tree);
+      drawTree(tx, HOR + ARC * td * td + 2, tsc, s.tree, ti % 3);
     }
   }
 
@@ -2802,13 +2889,14 @@ var Xingji = (function () {
 
     // 极光（冬季点缀）
     if (g.season === 3) {
-      for (var au = 0; au < 3; au++) {
-        var ay0 = 34 + au * 24;
-        g2.strokeStyle = 'rgba(' + (au === 0 ? '180,240,220' : au === 1 ? '200,220,255' : '220,200,255') + ',' + (0.13 - au * 0.03).toFixed(2) + ')';
-        g2.lineWidth = 14 - au * 3;
+      for (var au = 0; au < 4; au++) {
+        var ay0 = 30 + au * 20 + Math.sin(g.t * 0.3 + au) * 6;
+        var aamp = 14 + 10 * Math.sin(au * 1.3 + g.day * 0.3);
+        g2.strokeStyle = 'rgba(' + (au === 0 ? '180,240,220' : au === 1 ? '200,220,255' : au === 2 ? '220,200,255' : '170,235,255') + ',' + (0.14 - au * 0.025).toFixed(2) + ')';
+        g2.lineWidth = 14 - au * 2;
         g2.beginPath();
         for (var ax = 0; ax <= W; ax += 24) {
-          var ayy = ay0 + Math.sin(ax * 0.008 + g.t * 0.5 + au * 1.7) * 18;
+          var ayy = ay0 + Math.sin(ax * 0.008 + g.t * 0.5 + au * 1.7 + g.day * 0.4) * aamp + Math.sin(ax * 0.021 + g.t * 0.8 + au) * 5;
           if (ax === 0) g2.moveTo(ax, ayy); else g2.lineTo(ax, ayy);
         }
         g2.stroke();
@@ -2827,7 +2915,8 @@ var Xingji = (function () {
         g2.fillStyle = '#fdf6df';
         g2.beginPath(); g2.arc(mx, my, 17, 0, 6.283); g2.fill();
         g2.fillStyle = 'rgba(150,180,210,0.55)';
-        g2.beginPath(); g2.arc(mx + 7, my - 4, 14, 0, 6.283); g2.fill();
+        var mph = g.day * 0.6;
+        g2.beginPath(); g2.arc(mx + 4 + 9 * Math.cos(mph), my + 10 * Math.sin(mph), 15, 0, 6.283); g2.fill();
         g2.restore();
       }
     }
@@ -2921,24 +3010,25 @@ var Xingji = (function () {
     for (var tr = 0; tr < 5; tr++) {
       var tX = ((tr * 173 - g.camX * 0.24) % (W + 120) + W + 120) % (W + 120) - 60;
       var tWx = g.camX + tX - G.px;
-      drawTree(tX, gY(tWx) + 2, 0.75 + (tr % 3) * 0.22, s.tree);
+      drawTree(tX, gY(tWx) + 2, 0.75 + (tr % 3) * 0.22, s.tree, tr % 3);
     }
     // 更远一层浅色小树（层次感）
     for (var tr2 = 0; tr2 < 5; tr2++) {
       var tX2 = ((tr2 * 211 + 70 - g.camX * 0.12) % (W + 140) + W + 140) % (W + 140) - 70;
       g2.globalAlpha = 0.5;
-      drawTree(tX2, gY(g.camX + tX2 - G.px) + 1, 0.55, s.tree);
+      drawTree(tX2, gY(g.camX + tX2 - G.px) + 1, 0.55, s.tree, (tr2 + 1) % 3);
       g2.globalAlpha = 1;
     }
-    // 风车（世界坐标固定点缀）
-    var wm0 = Math.floor((g.camX - 400) / 2100);
-    var wm1 = Math.floor((g.camX + 800) / 2100);
+    // 风车（世界坐标固定点缀，大小形态错落）
+    var wm0 = Math.floor((g.camX - 400) / 1400);
+    var wm1 = Math.floor((g.camX + 800) / 1400);
     for (var wm = wm0; wm <= wm1; wm++) {
-      var wmx = wm * 2100 + 700;
+      var wmx = wm * 1400 + 500;
       if (isRiver(wmx) || isRiver(wmx + 30) || isRiver(wmx - 30)) continue;
       var wsx = wmx - g.camX + G.px;
       if (wsx < -60 || wsx > W + 60) continue;
-      drawWindmill(wsx, gY(wmx) + 2, 1.0, g.t * 0.7 + wm);
+      var wsc = 0.72 + ((wm % 3) + 3) % 3 * 0.16;
+      drawWindmill(wsx, gY(wmx) + 2, wsc, g.t * (0.5 + wsc * 0.4) + wm);
     }
 
     // 地面
@@ -3207,9 +3297,8 @@ var Xingji = (function () {
     }
     // 跟随的小粉（绕玩家转）
     if (g.pinkFollower) {
-      var pa = g.t * 1.9;
-      var pAir = G.py < gY(g.camX) - 34;
-      var pfX = G.px + Math.cos(pa) * 58, pfY = G.py + (pAir ? 30 : -28) + Math.sin(pa) * 22;
+      var pfX = g.pinkFollower.x != null ? g.pinkFollower.x : G.px - 38;
+      var pfY = g.pinkFollower.y != null ? g.pinkFollower.y : G.py - 42;
       var pgf = g2.createRadialGradient(pfX, pfY, 1, pfX, pfY, 14);
       pgf.addColorStop(0, 'rgba(255,190,220,0.95)'); pgf.addColorStop(0.45, 'rgba(255,140,195,0.5)'); pgf.addColorStop(1, 'rgba(255,140,195,0)');
       g2.fillStyle = pgf;
@@ -3423,9 +3512,11 @@ var Xingji = (function () {
     G.zen = localStorage.getItem('xj_zen') === '1';
     if (G.zen) G.blacks = [];
     $id('xjStart').classList.add('hide');
-    $id('xjOver').classList.add('hide');
     $id('xjPauseOv').classList.add('hide');
     $id('xjPauseBtn').textContent = '❚❚';
+    var wr0 = $id('xjWrap');
+    if (wr0) { wr0.classList.add('xj-playing'); wr0.classList.remove('xj-out'); }
+    var en0 = $id('xjEndNote'); if (en0) en0.classList.remove('show');
     LAST = 0;
     Sfx.start();
     goLandscape();
@@ -3444,12 +3535,7 @@ var Xingji = (function () {
       '<button class="xj-text-btn xj-start-zen" id="xjZenBtn">禅模式 · 关</button>' +
       '<button class="xj-text-btn xj-start-home" id="xjStartHome">大厅</button>' +
       '</div>' +
-      '<div class="overlay xingji-overlay hide" id="xjOver">' +
-      '<div class="xj-title">旅程结束</div>' +
-      '<div class="xj-sub" id="xjOverDays">本次旅程 0 天</div>' +
-      '<div class="xj-sub" id="xjOverGot">收集星光 0</div>' +
-      '<div class="btn-row"><button class="btn primary" id="xjAgain">再来一次</button><button class="btn ghost" id="xjOverHome">返回大厅</button></div>' +
-      '</div>' +
+      '<div class="xj-endnote" id="xjEndNote"></div>' +
       '<div class="overlay xingji-overlay hide" id="xjPauseOv">' +
       '<div class="xj-title">暂停</div>' +
       '<div class="btn-row"><button class="btn primary" id="xjResume">继续</button><button class="btn ghost" id="xjPauseHome">返回大厅</button></div>' +
@@ -3471,11 +3557,9 @@ var Xingji = (function () {
     var syncZen = function () { zenBtn.textContent = '禅模式 · ' + (localStorage.getItem('xj_zen') === '1' ? '开' : '关'); };
     syncZen();
     zenBtn.addEventListener('click', function () { localStorage.setItem('xj_zen', localStorage.getItem('xj_zen') === '1' ? '0' : '1'); syncZen(); });
-    $id('xjAgain').addEventListener('click', function () { startGame(); });
     $id('xjResume').addEventListener('click', function () { setPause(false); });
     $id('xjPauseBtn').addEventListener('click', function () { if (G && G.t > 0.5) setPause(true); });
     $id('xjStartHome').addEventListener('click', function () { backLobby(); });
-    $id('xjOverHome').addEventListener('click', function () { backLobby(); });
     $id('xjPauseHome').addEventListener('click', function () { backLobby(); });
     bindInput();
     relayoutXj();
