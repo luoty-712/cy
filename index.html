@@ -2187,6 +2187,7 @@ var Xingji = (function () {
   var DAY_LEN = 3, SEASON_DAYS = 12;
   var mountEl = null, cv = null, g2 = null;
   var RAF = 0, LAST = 0, keys = {}, press = null, DPR = 1, idleT = 0;
+  var bgCache = null, bgKey = '', hudDay = -1;
   var G = null;
 
   var SEASONS = [
@@ -2806,17 +2807,8 @@ var Xingji = (function () {
   function drawIdle() {
     var s = SEASONS[0];
     var t = idleT;
-    var sky = g2.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, s.sky[0]); sky.addColorStop(0.55, s.sky[1]); sky.addColorStop(1, s.sky[2]);
-    g2.fillStyle = sky;
-    g2.fillRect(0, 0, W, H);
-    // 地平线黄绿光带
-    var hz = g2.createLinearGradient(0, HOR - 110, 0, HOR + 20);
-    hz.addColorStop(0, 'rgba(200,240,160,0)');
-    hz.addColorStop(0.72, 'rgba(206,242,160,0.34)');
-    hz.addColorStop(1, 'rgba(226,250,180,0.62)');
-    g2.fillStyle = hz;
-    g2.fillRect(0, HOR - 110, W, 150);
+    ensureBg({ skyTop: s.sky[0], skyMid: s.sky[1], skyBot: s.sky[2], land: s.land, landD: s.landD }, 'idle');
+    g2.drawImage(bgCache, 0, 0, W, H);
     var sunX = W * 0.58, sunY = HOR + 4;
     var glow = g2.createRadialGradient(sunX, sunY, 20, sunX, sunY, 140);
     glow.addColorStop(0, 'rgba(255,252,232,0.45)');
@@ -2845,18 +2837,6 @@ var Xingji = (function () {
       else { g2.moveTo(sx, sy - ss); g2.lineTo(sx + ss, sy); g2.lineTo(sx, sy + ss); g2.lineTo(sx - ss, sy); }
       g2.closePath(); g2.fill();
     }
-    // 地面（大弧星球）
-    g2.beginPath();
-    g2.moveTo(0, H);
-    for (var x = 0; x <= W; x += 8) {
-      var d = (x - W / 2) / (W / 2);
-      g2.lineTo(x, HOR + ARC * d * d);
-    }
-    g2.lineTo(W, H); g2.closePath();
-    var land = g2.createLinearGradient(0, HOR, 0, H);
-    land.addColorStop(0, s.land); land.addColorStop(1, s.landD);
-    g2.fillStyle = land;
-    g2.fill();
     // 地平线亮边
     g2.strokeStyle = s.landL; g2.lineWidth = 2;
     g2.beginPath();
@@ -2875,17 +2855,47 @@ var Xingji = (function () {
     }
   }
 
+  function ensureBg(s, key) {
+    if (bgCache && bgKey === key) return;
+    bgKey = key;
+    if (!bgCache) bgCache = document.createElement('canvas');
+    var cw = Math.max(1, Math.round(W * DPR)), ch = Math.max(1, Math.round(H * DPR));
+    if (bgCache.width !== cw || bgCache.height !== ch) { bgCache.width = cw; bgCache.height = ch; }
+    var bc = bgCache.getContext('2d');
+    bc.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bc.clearRect(0, 0, W, H);
+    var sky = bc.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, s.skyTop); sky.addColorStop(0.55, s.skyMid); sky.addColorStop(1, s.skyBot);
+    bc.fillStyle = sky;
+    bc.fillRect(0, 0, W, H);
+    var hz = bc.createLinearGradient(0, HOR - 110, 0, HOR + 20);
+    hz.addColorStop(0, 'rgba(200,240,160,0)');
+    hz.addColorStop(0.72, 'rgba(206,242,160,0.34)');
+    hz.addColorStop(1, 'rgba(226,250,180,0.62)');
+    bc.fillStyle = hz;
+    bc.fillRect(0, HOR - 110, W, 150);
+    bc.beginPath();
+    bc.moveTo(0, H);
+    for (var x = 0; x <= W; x += 8) {
+      var d = (x - W / 2) / (W / 2);
+      bc.lineTo(x, HOR + ARC * d * d);
+    }
+    bc.lineTo(W, H); bc.closePath();
+    var land = bc.createLinearGradient(0, HOR - 20, 0, H);
+    land.addColorStop(0, s.land); land.addColorStop(1, s.landD);
+    bc.fillStyle = land;
+    bc.fill();
+  }
+
   function draw() {
     g2.clearRect(0, 0, W, H);
     if (!G) { drawIdle(); return; }
     var s = S();
     var g = G;
 
-    // 天空（青绿渐变）
-    var sky = g2.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, s.skyTop); sky.addColorStop(0.55, s.skyMid); sky.addColorStop(1, s.skyBot);
-    g2.fillStyle = sky;
-    g2.fillRect(0, 0, W, H);
+    // 天空 + 地面（离屏缓存，只在季节过渡时重建）
+    ensureBg(s, g.season + ':' + Math.round(g.transK * 16));
+    g2.drawImage(bgCache, 0, 0, W, H);
 
     // 极光（冬季点缀）
     if (g.season === 3) {
@@ -2920,14 +2930,6 @@ var Xingji = (function () {
         g2.restore();
       }
     }
-
-    // 地平线黄绿光带（原版大气光晕）
-    var hz = g2.createLinearGradient(0, HOR - 110, 0, HOR + 20);
-    hz.addColorStop(0, 'rgba(200,240,160,0)');
-    hz.addColorStop(0.72, 'rgba(206,242,160,0.34)');
-    hz.addColorStop(1, 'rgba(226,250,180,0.62)');
-    g2.fillStyle = hz;
-    g2.fillRect(0, HOR - 110, W, 150);
 
     // 太阳（半埋地平线，柔和光晕，随时间缓慢漂移）
     var sunX = W * (0.56 + 0.10 * Math.sin(g.day * 0.22));
@@ -3030,19 +3032,6 @@ var Xingji = (function () {
       var wsc = 0.72 + ((wm % 3) + 3) % 3 * 0.16;
       drawWindmill(wsx, gY(wmx) + 2, wsc, g.t * (0.5 + wsc * 0.4) + wm);
     }
-
-    // 地面
-    g2.beginPath();
-    g2.moveTo(0, H);
-    for (var x = 0; x <= W; x += 4) {
-      g2.lineTo(x, gY(g.camX + x - G.px));
-    }
-    g2.lineTo(W, H);
-    g2.closePath();
-    var land = g2.createLinearGradient(0, HOR - 20, 0, H);
-    land.addColorStop(0, s.land); land.addColorStop(1, s.landD);
-    g2.fillStyle = land;
-    g2.fill();
 
     // 地面亮边 + 河
     g2.lineWidth = 2;
@@ -3435,8 +3424,11 @@ var Xingji = (function () {
     }
 
     // HUD（极简右下角一行，原版"已启程：N 天"）
-    var hdEl = $id('xjHudDays');
-    if (hdEl) hdEl.innerHTML = '已启程 <b>' + g.day + '</b> 天';
+    if (hudDay !== g.day) {
+      hudDay = g.day;
+      var hdEl = $id('xjHudDays');
+      if (hdEl) hdEl.innerHTML = '已启程 <b>' + g.day + '</b> 天';
+    }
   }
 
   function starPath(r) {
@@ -3461,12 +3453,13 @@ var Xingji = (function () {
   // ---------- 主循环 ----------
   function fitDPR() {
     if (!cv) return;
-    var d = Math.min(3, window.devicePixelRatio || 1);
+    var d = Math.min(2, window.devicePixelRatio || 1);
     if (Math.abs(d - DPR) < 0.01) return;
     DPR = d;
     cv.width = Math.round(W * d);
     cv.height = Math.round(H * d);
     if (g2) g2.setTransform(d, 0, 0, d, 0, 0);
+    bgKey = '';
   }
   function loop(t) {
     var dt = LAST ? Math.min(0.05, (t - LAST) / 1000) : 0.016;
@@ -3509,6 +3502,7 @@ var Xingji = (function () {
   }
   function startGame() {
     G = init();
+    hudDay = -1;
     G.zen = localStorage.getItem('xj_zen') === '1';
     if (G.zen) G.blacks = [];
     $id('xjStart').classList.add('hide');
