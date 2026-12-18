@@ -375,122 +375,62 @@
   /* ---------- 星季 ---------- */
   .xingji-wrap { position: relative; width: 768px; max-width: 100%; display: flex; flex-direction: column; align-items: center; }
   .icon-xingji { background: linear-gradient(135deg, #4a3a6a, #7a4a9a); box-shadow: 0 0 18px rgba(150,110,220,.4); }
-  .xj-rotate {
-    display: none; margin-top: 8px; padding: 5px 14px; border-radius: 999px;
-    font-size: 11px; letter-spacing: .08em; color: #9a9aa4;
-    background: rgba(20,20,26,.7); border: 1px solid rgba(255,255,255,.08);
-  }
-  @media (orientation: portrait) and (max-width: 700px) {
-    .xj-rotate { display: inline-block; }
-  }
-  /* 星季竖屏横铺：JS relayoutXj 加 .xj-fixed 类 + 内联 px 尺寸（绕开 QQ 内置浏览器对 vh/vw/media 的兼容问题） */
-  #screen.xj-mode::before {
-    content: '';
-    position: absolute; inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(2.5px 2.5px at 9% 16%, rgba(255,255,255,.95), transparent 70%),
-      radial-gradient(1.5px 1.5px at 27% 9%, rgba(255,255,255,.75), transparent 70%),
-      radial-gradient(2px 2px at 46% 20%, rgba(255,255,255,.85), transparent 70%),
-      radial-gradient(1.5px 1.5px at 68% 7%, rgba(255,255,255,.7), transparent 70%),
-      radial-gradient(2px 2px at 89% 17%, rgba(255,255,255,.8), transparent 70%),
-      radial-gradient(1.5px 1.5px at 15% 92%, rgba(255,255,255,.7), transparent 70%),
-      radial-gradient(2px 2px at 38% 97%, rgba(255,255,255,.8), transparent 70%),
-      radial-gradient(2.5px 2.5px at 60% 90%, rgba(255,255,255,.9), transparent 70%),
-      radial-gradient(1.5px 1.5px at 82% 95%, rgba(255,255,255,.7), transparent 70%),
-      radial-gradient(1.5px 1.5px at 96% 55%, rgba(255,255,255,.55), transparent 70%),
-      radial-gradient(1.5px 1.5px at 4% 52%, rgba(255,255,255,.55), transparent 70%),
-      radial-gradient(1px 1px at 51% 45%, rgba(255,255,255,.4), transparent 70%),
-      radial-gradient(1px 1px at 73% 58%, rgba(255,255,255,.4), transparent 70%),
-      radial-gradient(1px 1px at 21% 62%, rgba(255,255,255,.35), transparent 70%),
-      linear-gradient(180deg, #202c5c 0%, #0e1432 42%, #05060c 100%);
-  }
-  #screen.xj-fixed .bar { position: absolute; top: 0; left: 0; right: 0; z-index: 6; height: 46px; margin: 0; flex: none; background: linear-gradient(rgba(8,8,12,.92), rgba(8,8,12,0)); border-bottom: none; }
-  #screen.xj-mode .bar { position: relative; z-index: 2; background: linear-gradient(rgba(8,8,12,.8), rgba(8,8,12,0)); }
-  #screen.xj-fixed #gameMount { height: 100%; width: 100%; overflow: hidden; align-items: center; justify-content: center; }
-  #screen.xj-fixed canvas.xingji { width: auto; height: 100%; max-width: 100%; border-radius: 0; z-index: 1; }
-  #screen.xj-mode canvas.xingji { z-index: 1; }
-  @supports (width: 100dvh) {
-    @media (orientation: landscape) and (max-height: 540px) {
-      canvas.xingji { height: calc(100dvh - 58px); }
-    }
-  }
-  @media (orientation: landscape) and (max-height: 540px) {
-    #app { max-width: none; padding-top: 8px; }
-    .xingji-wrap { width: auto; max-height: calc(100vh - 58px); }
-    canvas.xingji { width: auto; max-width: 100%; height: calc(100vh - 58px); border-radius: 0; }
-  }
+  /* 星季全屏模式：独立全屏体验，不带合集顶栏 */
+  #screen.xj-mode { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 40; background: #05060c; overflow: hidden; }
+  #screen.xj-mode .bar { display: none; }
+  #screen.xj-mode #gameMount { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #screen.xj-mode .xingji-wrap { position: relative; width: 100%; height: 100%; max-width: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #screen.xj-mode canvas.xingji { border-radius: 0; box-shadow: none; background: #05060c; }
+  .xj-rotate { display: none; position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4; padding: 4px 14px; border-radius: 999px; font-size: 11px; letter-spacing: .08em; color: rgba(255,255,255,.7); background: rgba(8,12,20,.45); white-space: nowrap; }
+  @media (orientation: portrait) { .xj-rotate { display: inline-block; } }
   canvas.xingji {
     display: block; width: 100%; height: auto;
     border-radius: 14px; background: #05060c;
     touch-action: none;
     box-shadow: 0 0 0 1px #1b1b1e, 0 20px 54px rgba(0,0,0,.78), 0 0 54px rgba(255,190,80,.09);
   }
-  @media (orientation: landscape) and (max-height: 540px) {
-    canvas.xingji { border-radius: 0; box-shadow: none; width: auto; max-width: 100%; height: calc(100vh - 58px); }
-  }
   .xingji-hud {
-    position: absolute; right: 12px; bottom: 10px;
+    position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
     pointer-events: none; z-index: 2;
   }
   .xj-hud-line {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 11px; letter-spacing: .04em;
-    color: rgba(255,255,255,.9);
-    text-shadow: 0 1px 3px rgba(0,0,0,.55);
+    color: rgba(255,255,255,.85);
+    text-shadow: 0 1px 4px rgba(0,0,0,.5);
     white-space: nowrap;
   }
-  .xj-hud-line b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .xj-hud-line.small { font-size: 10px; color: rgba(255,255,255,.68); }
-  .xj-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px rgba(255,255,255,.55); }
-  .xj-hud {
-    display: flex; align-items: center; gap: 5px;
-    padding: 4px 10px; border-radius: 999px; font-size: 11px; letter-spacing: .04em;
-    color: #e8e8e8; background: rgba(8,8,12,.55); border: 1px solid rgba(255,255,255,.1);
-    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
-    white-space: nowrap;
-  }
-  .xj-hud b { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .xj-hud.energy { flex: 1; max-width: 132px; overflow: hidden; position: relative; }
-  .xj-hud.energy .bar {
-    position: absolute; left: 0; top: 0; bottom: 0;
-    background: linear-gradient(90deg, rgba(255,190,70,.55), rgba(255,140,40,.75));
-    border-radius: 999px; transition: width .12s linear;
-  }
-  .xj-hud.energy span { position: relative; z-index: 1; }
+  .xj-hud-line b { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
   .xj-pause {
-    position: absolute; left: 10px; top: 10px; z-index: 2;
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 1px solid rgba(255,255,255,.16); background: rgba(8,8,12,.4);
-    color: rgba(255,255,255,.9); font-size: 12px; line-height: 1;
+    position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 4;
+    width: 34px; height: 34px; padding: 0; border: none; background: none;
+    color: rgba(255,255,255,.85); font-size: 15px; line-height: 1;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 1px 4px rgba(0,0,0,.5);
   }
-  .xj-pause:active { border-color: var(--accent); }
-  .xingji-overlay { border-radius: 14px; z-index: 3; }
+  .xingji-overlay { border-radius: 0; z-index: 5; background: rgba(4,8,10,.42); }
   .xingji-overlay .xj-title {
-    font-size: 26px; font-weight: 700; letter-spacing: .3em; text-indent: .3em;
-    background: linear-gradient(180deg, #fff3d6, #ffb84d);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 22px rgba(255,180,70,.35));
+    font-size: 20px; font-weight: 400; letter-spacing: .3em; text-indent: .3em;
+    color: rgba(255,255,255,.95);
   }
-  .xingji-overlay .xj-sub { font-size: 11px; color: #9a9aa4; letter-spacing: .1em; margin: 5px 0 4px; }
-  .xingji-overlay .btn.big { padding: 12px 44px; font-size: 15px; margin-top: 10px; }
-  .xingji-overlay h2 {
-    background: linear-gradient(180deg, #fff3d6, #ffb84d);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 22px rgba(255,180,70,.35));
-  }
+  .xingji-overlay .xj-sub { font-size: 11px; color: rgba(255,255,255,.7); letter-spacing: .1em; margin: 5px 0 4px; }
+  .xingji-overlay .btn.big { padding: 8px 34px; font-size: 13px; margin-top: 4px; }
+  .xingji-overlay .btn.primary { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); box-shadow: none; font-weight: 400; }
+  .xingji-overlay .btn.ghost { background: rgba(255,255,255,.05); color: rgba(255,255,255,.82); border-color: rgba(255,255,255,.22); }
   .xingji-overlay .xj-scores { display: flex; gap: 8px; }
-  .xj-scores .score-card { min-width: 86px; padding: 8px 12px 10px; }
-  .xj-scores .score-card b { color: var(--accent); font-size: 21px; }
-  .xj-mode {
-    display: flex; gap: 8px;
-  }
-  .xj-mode .btn { min-width: 0; padding: 9px 18px; font-size: 12px; border-radius: 10px; }
-  .xj-mode .btn.sel { border-color: var(--accent); color: var(--accent); background: rgba(255,150,50,.1); }
+  .xj-scores .score-card { min-width: 86px; padding: 8px 12px 10px; background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); box-shadow: none; }
+  .xj-scores .score-card b { color: #fff; font-size: 20px; font-weight: 400; }
+  .xj-start { background: transparent !important; gap: 0; padding: 0; }
+  .xj-start .xj-start-best { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .12em; color: rgba(255,255,255,.8); text-shadow: 0 1px 4px rgba(0,0,0,.5); white-space: nowrap; }
+  .xj-play { appearance: none; border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px; -webkit-tap-highlight-color: transparent; }
+  .xj-play-ball { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fffbe0 0%, #ffe066 46%, #ffb84d 100%); box-shadow: 0 0 26px rgba(255,224,130,.75), 0 0 64px rgba(255,200,80,.4); animation: xjBreathe 2.6s ease-in-out infinite; }
+  .xj-play-label { font-size: 13px; letter-spacing: .3em; text-indent: .3em; color: rgba(255,255,255,.92); text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  @keyframes xjBreathe { 0%,100% { transform: scale(1); opacity: .92; } 50% { transform: scale(1.14); opacity: 1; } }
+  .xj-text-btn { position: absolute; appearance: none; border: none; background: none; padding: 6px 8px; font-family: inherit; font-size: 12px; letter-spacing: .12em; color: rgba(255,255,255,.78); cursor: pointer; text-shadow: 0 1px 4px rgba(0,0,0,.5); -webkit-tap-highlight-color: transparent; }
+  .xj-start-zen { top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+  .xj-start-home { top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
   .xingji-hint { font-size: 11px; color: #565660; letter-spacing: .06em; margin-top: 9px; }
 
   /* ---------- 触屏 ---------- */
@@ -567,7 +507,7 @@
         <span class="lobby-name">星季</span>
         <span class="lobby-desc">点跳按飞，四季循环收集星光</span>
       </span>
-      <span class="lobby-best" id="xingjiBest">最远 0 m</span>
+      <span class="lobby-best" id="xingjiBest">最远 0 天</span>
     </button>
   </section>
 
@@ -722,7 +662,7 @@
       } else {
         try { v = parseInt(localStorage.getItem(k) || '0', 10) || 0; } catch (e) {}
       }
-      document.getElementById(bests[k]).textContent = k === 'xingji_best' ? '最远 ' + v + ' m' : '最高 ' + v;
+      document.getElementById(bests[k]).textContent = k === 'xingji_best' ? '最远 ' + v + ' 天' : '最高 ' + v;
     }
   }
 
@@ -730,14 +670,17 @@
 
   function relayoutXj() {
     if (!screenEl) return;
-    if (screenEl.classList.contains('xj-fixed')) {
-      screenEl.classList.remove('xj-fixed');
-      screenEl.style.cssText = '';
-      document.body.style.overflow = '';
-    }
+    var cv = screenEl.querySelector('canvas.xingji');
+    if (!cv || !screenEl.classList.contains('xj-mode')) return;
+    var vw = window.innerWidth || 768, vh = window.innerHeight || 360;
+    var r = 768 / 360;
+    var w = vw, h = vw / r;
+    if (h > vh) { h = vh; w = vh * r; }
+    cv.style.width = Math.floor(w) + 'px';
+    cv.style.height = Math.floor(h) + 'px';
   }
   window.addEventListener('resize', relayoutXj);
-  window.addEventListener('orientationchange', relayoutXj);
+  window.addEventListener('orientationchange', function () { relayoutXj(); setTimeout(relayoutXj, 300); });
 
   function showGame(name) {
     lobbyEl.classList.add('hide');
@@ -2235,7 +2178,7 @@ var Xingji = (function () {
   var HOR = 204, ARC = 152;
   var DAY_LEN = 5, SEASON_DAYS = 12;
   var mountEl = null, cv = null, g2 = null;
-  var RAF = 0, LAST = 0, keys = {}, press = null;
+  var RAF = 0, LAST = 0, keys = {}, press = null, DPR = 1, idleT = 0;
   var G = null;
 
   var SEASONS = [
@@ -2284,7 +2227,12 @@ var Xingji = (function () {
 
   // ---------- 地形 ----------
   function segOf(wx) { return Math.floor(wx / 1500); }
-  function isRiver(wx) { var s = segOf(wx); return ((s % 3) + 3) % 3 === 2; }
+  function isRiver(wx) {
+    var s = segOf(wx);
+    if (((s % 3) + 3) % 3 !== 2) return false;
+    var local = wx - s * 1500;
+    return Math.abs(local - 750) < 340;
+  }
   function gY(wx) {
     var sx = (wx - G.camX) + G.px;
     var d = (sx - W / 2) / (W / 2);
@@ -2398,7 +2346,7 @@ var Xingji = (function () {
       G.dayGot = 0;
       var prevSeason = G.season;
       G.season = Math.floor(G.day / SEASON_DAYS) % 4;
-      if (G.season !== prevSeason) { G.transK = 1; G.seasonFlashT = 1.2; G.seasonGot = 0; sfxTone(520, 0, 0.12, 'sine', 0.12, 0); sfxTone(780, 0, 0.16, 'sine', 0.12, 0.1); }
+      if (G.season !== prevSeason) { G.transK = 1; G.seasonFlashT = 0; G.seasonGot = 0; sfxTone(520, 0, 0.12, 'sine', 0.12, 0); sfxTone(780, 0, 0.16, 'sine', 0.12, 0.1); }
       if (G.day > 0 && G.day % 3 === 0 && !G.zen) { G.nextChaseAt = G.t + 2; }
     }
 
@@ -2512,6 +2460,7 @@ var Xingji = (function () {
       }
       if (Math.abs(dx) < rng + 10 && Math.abs(dy) < rng + 10) st.pull = true;
       else if (st.x < G.camX - 50) {
+        if (G.zen) { st.pull = true; continue; }
         G.stars.splice(i, 1);
         G.blacks.push({ x: G.camX - 50, y: st.y || -20, state: 'back', age: 0, vx: 0, vy: 0, chase: false, ph: Math.random() * 6.28, lvl: 0 });
       }
@@ -2593,10 +2542,10 @@ var Xingji = (function () {
       if (bk.x < G.camX - 700 || bk.x > G.camX + 1700) G.blacks.splice(i, 1);
     }
 
-    // 追逐黑生成（每 3 天从前方来一只）
+    // 追逐黑生成（每 3 天从前方来一只；禅模式不生成）
     if (G.nextChaseAt > 0 && G.t > G.nextChaseAt) {
       G.nextChaseAt = 0;
-      G.blacks.push({ x: G.camX + W + 60, y: -80, state: 'chase', chase: true, vx: -60, vy: 0, ph: rnd(0, 6.28), lvl: 0 });
+      if (!G.zen) G.blacks.push({ x: G.camX + W + 60, y: -80, state: 'chase', chase: true, vx: -60, vy: 0, ph: rnd(0, 6.28), lvl: 0 });
     }
 
     // 小蓝（路边偶遇，碰到获得 10 秒加成）
@@ -2618,7 +2567,7 @@ var Xingji = (function () {
     }
 
     // 野生小白（路边偶遇，碰到才跟随）
-    if (G.t > G.nextWhiteAt && G.wildWhites.length < 2) {
+    if (G.t > G.nextWhiteAt && G.wildWhites.length < 2 && G.whites.length < 3 && !G.pinkFollower) {
       G.wildWhites.push({ x: G.camX + W + 80, y: rnd(-95, -30), ph: rnd(0, 6.28) });
       G.nextWhiteAt = G.t + rnd(18, 30);
     }
@@ -2627,6 +2576,7 @@ var Xingji = (function () {
       ww0.x -= 18 * dt;
       var wdx = ww0.x - G.camX, wdy = (gY(ww0.x) + ww0.y) - G.py;
       if (Math.abs(wdx) < rng + 8 && Math.abs(wdy) < rng + 8) {
+        if (G.whites.length >= 3) { ww0.x -= 250 * dt; continue; }
         G.wildWhites.splice(i, 1);
         G.whites.push({ ang: Math.random() * 6.28, hits: 1 });
         sfxTone(880, 1320, 0.12, 'sine', 0.12);
@@ -2662,6 +2612,11 @@ var Xingji = (function () {
           G.pinkWild = null;
           for (var p3 = 0; p3 < 12; p3++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-100, 100), vy: rnd(-120, -20), life: 0.55, col: '#ffb0d0', r: rnd(1.4, 3) });
         } else {
+          if (G.pinkMeet === 2) {
+            G.ringT = 0.35;
+            sfxTone(1040, 1320, 0.16, 'sine', 0.12);
+            for (var p4 = 0; p4 < 10; p4++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-90, 90), vy: rnd(-110, -10), life: 0.5, col: '#ffc6de', r: rnd(1.4, 2.8) });
+          }
           G.pinkWild = null;
           G.nextPinkAt = G.t + rnd(7, 11);
         }
@@ -2704,8 +2659,6 @@ var Xingji = (function () {
     if (G.zen) {
       G.blacks = [];
       G.E = 100;
-      G.flashT = 0.4;
-      sfxTone(880, 1320, 0.14, 'sine', 0.14);
       return;
     }
     G.dead = true; G.deadT = 0; G.flashT = 0.5;
@@ -2713,8 +2666,8 @@ var Xingji = (function () {
     for (var p = 0; p < 26; p++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-180, 180), vy: rnd(-220, -40), life: rnd(0.4, 0.9), col: Math.random() < 0.5 ? '#ffe9a0' : '#ffffff', r: rnd(1, 3) });
     var best = parseInt(localStorage.getItem('xingji_best') || '0', 10);
     if (G.day > best) { localStorage.setItem('xingji_best', String(G.day)); best = G.day; }
-    $id('xjOverDays').textContent = G.day + ' 天';
-    $id('xjOverGot').textContent = G.totalGot;
+    $id('xjOverDays').textContent = '本次旅程 ' + G.day + ' 天';
+    $id('xjOverGot').textContent = '收集星光 ' + G.totalGot;
     setTimeout(function () {
       if (!G || !G.dead) return;
       $id('xjOver').classList.remove('hide');
@@ -2765,6 +2718,7 @@ var Xingji = (function () {
 
   function drawIdle() {
     var s = SEASONS[0];
+    var t = idleT;
     var sky = g2.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, s.sky[0]); sky.addColorStop(0.55, s.sky[1]); sky.addColorStop(1, s.sky[2]);
     g2.fillStyle = sky;
@@ -2784,10 +2738,19 @@ var Xingji = (function () {
     g2.fillRect(sunX - 140, sunY - 140, 280, 280);
     g2.fillStyle = '#fdfbd8';
     g2.beginPath(); g2.arc(sunX, sunY, 16, 0, 6.283); g2.fill();
-    // 星尘
+    // 流云丝（缓慢飘动）
+    for (var c = 0; c < 3; c++) {
+      var cx = ((c * 300 + 120 - t * 9) % (W + 200) + W + 200) % (W + 200) - 100;
+      var cy = 50 + c * 34;
+      g2.fillStyle = 'rgba(255,255,255,0.18)';
+      g2.beginPath(); g2.ellipse(cx, cy, 70, 2.4, 0, 0, 6.283); g2.fill();
+      g2.fillStyle = 'rgba(255,255,255,0.09)';
+      g2.beginPath(); g2.ellipse(cx + 24, cy + 5, 44, 1.8, 0, 0, 6.283); g2.fill();
+    }
+    // 星尘（闪烁）
     for (var i = 0; i < 64; i++) {
       var sx = (i * 137.3 + 11) % W, sy = ((i * 61.7 + 9) % 190);
-      var al = 0.22 + 0.4 * Math.abs(Math.sin(i * 1.7));
+      var al = 0.22 + 0.4 * Math.abs(Math.sin(t * 0.7 + i * 1.7));
       var ss = 1.6 + (i % 3) * 0.7;
       g2.fillStyle = 'rgba(255,255,255,' + al.toFixed(2) + ')';
       g2.beginPath();
@@ -2816,6 +2779,13 @@ var Xingji = (function () {
       if (x3 === 0) g2.moveTo(x3, y3); else g2.lineTo(x3, y3);
     }
     g2.stroke();
+    // 几棵小树
+    var idleTrees = [[120, 0.9], [260, 0.7], [560, 1.0], [680, 0.75]];
+    for (var ti = 0; ti < idleTrees.length; ti++) {
+      var tx = idleTrees[ti][0], tsc = idleTrees[ti][1];
+      var td = (tx - W / 2) / (W / 2);
+      drawTree(tx, HOR + ARC * td * td + 2, tsc, s.tree);
+    }
   }
 
   function draw() {
@@ -2830,6 +2800,38 @@ var Xingji = (function () {
     g2.fillStyle = sky;
     g2.fillRect(0, 0, W, H);
 
+    // 极光（冬季点缀）
+    if (g.season === 3) {
+      for (var au = 0; au < 3; au++) {
+        var ay0 = 34 + au * 24;
+        g2.strokeStyle = 'rgba(' + (au === 0 ? '180,240,220' : au === 1 ? '200,220,255' : '220,200,255') + ',' + (0.13 - au * 0.03).toFixed(2) + ')';
+        g2.lineWidth = 14 - au * 3;
+        g2.beginPath();
+        for (var ax = 0; ax <= W; ax += 24) {
+          var ayy = ay0 + Math.sin(ax * 0.008 + g.t * 0.5 + au * 1.7) * 18;
+          if (ax === 0) g2.moveTo(ax, ayy); else g2.lineTo(ax, ayy);
+        }
+        g2.stroke();
+      }
+    }
+    // 月亮（冬季夜空）
+    if (g.season === 3) {
+      var ma = 1 - clamp(g.transK, 0, 1);
+      if (ma > 0.02) {
+        g2.save();
+        g2.globalAlpha = ma;
+        var mx = W * 0.8, my = 68;
+        var mg = g2.createRadialGradient(mx, my, 6, mx, my, 70);
+        mg.addColorStop(0, 'rgba(255,248,225,0.5)'); mg.addColorStop(1, 'rgba(255,248,225,0)');
+        g2.fillStyle = mg; g2.fillRect(mx - 70, my - 70, 140, 140);
+        g2.fillStyle = '#fdf6df';
+        g2.beginPath(); g2.arc(mx, my, 17, 0, 6.283); g2.fill();
+        g2.fillStyle = 'rgba(150,180,210,0.55)';
+        g2.beginPath(); g2.arc(mx + 7, my - 4, 14, 0, 6.283); g2.fill();
+        g2.restore();
+      }
+    }
+
     // 地平线黄绿光带（原版大气光晕）
     var hz = g2.createLinearGradient(0, HOR - 110, 0, HOR + 20);
     hz.addColorStop(0, 'rgba(200,240,160,0)');
@@ -2838,8 +2840,8 @@ var Xingji = (function () {
     g2.fillStyle = hz;
     g2.fillRect(0, HOR - 110, W, 150);
 
-    // 太阳（半埋地平线，柔和光晕）
-    var sunX = W * 0.58;
+    // 太阳（半埋地平线，柔和光晕，随时间缓慢漂移）
+    var sunX = W * (0.56 + 0.10 * Math.sin(g.day * 0.22));
     var sunY = gY(g.camX + sunX - G.px) + 4;
     var glow2 = g2.createRadialGradient(sunX, sunY, 16, sunX, sunY, 140);
     glow2.addColorStop(0, 'rgba(255,252,232,0.5)');
@@ -2921,6 +2923,23 @@ var Xingji = (function () {
       var tWx = g.camX + tX - G.px;
       drawTree(tX, gY(tWx) + 2, 0.75 + (tr % 3) * 0.22, s.tree);
     }
+    // 更远一层浅色小树（层次感）
+    for (var tr2 = 0; tr2 < 5; tr2++) {
+      var tX2 = ((tr2 * 211 + 70 - g.camX * 0.12) % (W + 140) + W + 140) % (W + 140) - 70;
+      g2.globalAlpha = 0.5;
+      drawTree(tX2, gY(g.camX + tX2 - G.px) + 1, 0.55, s.tree);
+      g2.globalAlpha = 1;
+    }
+    // 风车（世界坐标固定点缀）
+    var wm0 = Math.floor((g.camX - 400) / 2100);
+    var wm1 = Math.floor((g.camX + 800) / 2100);
+    for (var wm = wm0; wm <= wm1; wm++) {
+      var wmx = wm * 2100 + 700;
+      if (isRiver(wmx) || isRiver(wmx + 30) || isRiver(wmx - 30)) continue;
+      var wsx = wmx - g.camX + G.px;
+      if (wsx < -60 || wsx > W + 60) continue;
+      drawWindmill(wsx, gY(wmx) + 2, 1.0, g.t * 0.7 + wm);
+    }
 
     // 地面
     g2.beginPath();
@@ -2954,24 +2973,47 @@ var Xingji = (function () {
     for (var i = 0; i < riverSegs.length; i++) {
       var rs = riverSegs[i];
       var x0 = rs[0], x1 = rs[1];
-      g2.fillStyle = s.river;
+      var wy0 = gY(g.camX + x0 - G.px);
+      var wy1 = gY(g.camX + x1 - G.px);
+      var wg = g2.createLinearGradient(0, Math.min(wy0, wy1), 0, H);
+      wg.addColorStop(0, s.river);
+      wg.addColorStop(0.55, s.river);
+      wg.addColorStop(1, s.landD);
+      g2.fillStyle = wg;
       g2.beginPath();
-      g2.moveTo(x0, gY(g.camX + x0 - G.px));
-      for (var x = x0; x <= x1; x += 4) g2.lineTo(x, gY(g.camX + x - G.px));
-      g2.lineTo(x1, H + 2); g2.lineTo(x0, H + 2);
+      g2.moveTo(x0, H + 2);
+      g2.quadraticCurveTo(x0, wy0 + 30, x0 + 28, wy0);
+      for (var x = x0 + 28; x <= x1 - 28; x += 4) g2.lineTo(x, gY(g.camX + x - G.px));
+      g2.quadraticCurveTo(x1, wy1 + 30, x1, H + 2);
       g2.closePath(); g2.fill();
-      // 波纹
-      g2.strokeStyle = 'rgba(255,255,255,0.5)';
-      g2.lineWidth = 1.4;
-      for (var rw = 0; rw < 3; rw++) {
-        var ryy = gY(g.camX + (x0 + x1) / 2 - G.px) + 12 + rw * 9;
-        var off = Math.sin(g.t * 2 + rw * 2 + i) * 4;
+      // 水边高光
+      g2.strokeStyle = 'rgba(255,255,255,0.35)';
+      g2.lineWidth = 1.5;
+      g2.beginPath();
+      g2.moveTo(x0 + 28, gY(g.camX + x0 + 28 - G.px));
+      for (var x2 = x0 + 28; x2 <= x1 - 28; x2 += 4) g2.lineTo(x2, gY(g.camX + x2 - G.px));
+      g2.stroke();
+      // 动态涟漪
+      g2.strokeStyle = 'rgba(255,255,255,0.42)';
+      g2.lineWidth = 1.2;
+      for (var rw = 0; rw < 4; rw++) {
+        var ph = ((g.t * 0.28 + rw * 0.31 + i * 0.17) % 1);
+        var rcx = x0 + ((rw * 0.23 + 0.16) % 0.8) * (x1 - x0);
+        var rcy = gY(g.camX + rcx - G.px) + 26 + rw * 16;
+        g2.globalAlpha = 0.25 + 0.35 * (1 - ph);
         g2.beginPath();
-        g2.moveTo(x0 + 4 + off, ryy);
-        g2.quadraticCurveTo((x0 + x1) / 2, ryy - 4, x1 - 4 + off, ryy);
+        g2.ellipse(rcx, rcy, 5 + ph * 16, 1.5 + ph * 4.5, 0, 0, 6.283);
         g2.stroke();
       }
+      g2.globalAlpha = 1;
     }
+
+    // 玩家投影
+    var sgy0 = gY(G.camX);
+    var hgt0 = clamp(sgy0 - G.py, 0, 200);
+    var shk0 = 1 - hgt0 / 420;
+    g2.fillStyle = 'rgba(20,50,40,' + (0.22 * shk0).toFixed(2) + ')';
+    g2.beginPath(); g2.ellipse(G.px, sgy0 + 3, 11 * shk0, 3.2 * shk0, 0, 0, 6.283); g2.fill();
 
     // 萤火虫（地面层暖黄光点，随世界滚动）
     for (var fi = 0; fi < G.fireflies.length; fi++) {
@@ -3036,6 +3078,7 @@ var Xingji = (function () {
       var px2 = pl.x - g.camX + G.px;
       if (px2 < -40 || px2 > W + 40) continue;
       var py2 = gY(pl.x);
+      if ((pl.stage === 2 && pl.kind === 'tree') || pl.stage === 3) continue;
       if (pl.stage === 1) {
         g2.strokeStyle = '#4f9e46'; g2.lineWidth = 1.6;
         g2.beginPath(); g2.moveTo(px2, py2); g2.lineTo(px2, py2 - 8); g2.stroke();
@@ -3094,6 +3137,32 @@ var Xingji = (function () {
       g2.restore();
     }
 
+    // 树（在星光之后绘制：长大的树冠会遮挡空中的光点）
+    for (var i = 0; i < g.plants.length; i++) {
+      var pl2 = g.plants[i];
+      if (!((pl2.stage === 2 && pl2.kind === 'tree') || pl2.stage === 3)) continue;
+      var tx2 = pl2.x - g.camX + G.px;
+      if (tx2 < -40 || tx2 > W + 40) continue;
+      var ty2 = gY(pl2.x);
+      if (pl2.stage === 2) {
+        g2.strokeStyle = '#7a6a52'; g2.lineWidth = 2.2;
+        g2.beginPath(); g2.moveTo(tx2, ty2); g2.lineTo(tx2, ty2 - 12); g2.stroke();
+        g2.fillStyle = s.tree;
+        g2.beginPath(); g2.arc(tx2, ty2 - 18, 8, 0, 6.283); g2.fill();
+        g2.fillStyle = 'rgba(255,255,255,0.5)';
+        g2.beginPath(); g2.arc(tx2 - 2.5, ty2 - 21, 2, 0, 6.283); g2.fill();
+      } else {
+        g2.strokeStyle = '#7a6a52'; g2.lineWidth = 3.2;
+        g2.beginPath(); g2.moveTo(tx2, ty2); g2.lineTo(tx2, ty2 - 20); g2.stroke();
+        g2.fillStyle = s.tree;
+        g2.beginPath(); g2.arc(tx2, ty2 - 28, 13, 0, 6.283); g2.fill();
+        g2.beginPath(); g2.arc(tx2 - 9, ty2 - 20, 8, 0, 6.283); g2.fill();
+        g2.beginPath(); g2.arc(tx2 + 9, ty2 - 20, 8, 0, 6.283); g2.fill();
+        if (s.snow) { g2.fillStyle = 'rgba(255,255,255,0.9)'; g2.beginPath(); g2.arc(tx2 - 2, ty2 - 33, 7, 0, 6.283); g2.arc(tx2 + 7, ty2 - 29, 5, 0, 6.283); g2.fill(); }
+        if (g.season === 0) { g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.beginPath(); g2.arc(tx2 - 5, ty2 - 30, 2.4, 0, 6.283); g2.arc(tx2 + 4, ty2 - 26, 2, 0, 6.283); g2.arc(tx2, ty2 - 33, 1.8, 0, 6.283); g2.arc(tx2 + 8, ty2 - 19, 1.8, 0, 6.283); g2.fill(); }
+      }
+    }
+
     // 小蓝
     for (var i = 0; i < g.blues.length; i++) {
       var bl = g.blues[i];
@@ -3139,7 +3208,8 @@ var Xingji = (function () {
     // 跟随的小粉（绕玩家转）
     if (g.pinkFollower) {
       var pa = g.t * 1.9;
-      var pfX = G.px + Math.cos(pa) * 58, pfY = G.py - 28 + Math.sin(pa) * 22;
+      var pAir = G.py < gY(g.camX) - 34;
+      var pfX = G.px + Math.cos(pa) * 58, pfY = G.py + (pAir ? 30 : -28) + Math.sin(pa) * 22;
       var pgf = g2.createRadialGradient(pfX, pfY, 1, pfX, pfY, 14);
       pgf.addColorStop(0, 'rgba(255,190,220,0.95)'); pgf.addColorStop(0.45, 'rgba(255,140,195,0.5)'); pgf.addColorStop(1, 'rgba(255,140,195,0)');
       g2.fillStyle = pgf;
@@ -3151,7 +3221,8 @@ var Xingji = (function () {
     // 小白（跟随）
     for (var i = 0; i < g.whites.length; i++) {
       var ww = g.whites[i];
-      var wx2 = G.px + Math.cos(ww.ang) * 46, wy2 = G.py - 46 + Math.sin(ww.ang) * 20;
+      var wAir = G.py < gY(g.camX) - 34;
+      var wx2 = G.px + Math.cos(ww.ang) * 46, wy2 = G.py + (wAir ? 26 : -46) + Math.sin(ww.ang) * 20;
       var wg = g2.createRadialGradient(wx2, wy2, 1, wx2, wy2, 9);
       wg.addColorStop(0, 'rgba(255,255,255,0.95)'); wg.addColorStop(1, 'rgba(255,255,255,0)');
       g2.fillStyle = wg;
@@ -3168,17 +3239,25 @@ var Xingji = (function () {
       var rr = 6.5 + (bk.lvl || 0) * 2.8;
       g2.save();
       g2.translate(bx2, by2);
-      g2.rotate(Math.sin(g.t * 3 + i) * 0.3);
-      g2.fillStyle = 'rgba(24,20,30,0.96)';
-      starPath(rr);
-      g2.fill();
-      g2.fillStyle = 'rgba(70,60,90,0.5)';
-      starPath(rr * 0.45);
-      g2.fill();
-      if (bk.chase) {
-        g2.fillStyle = '#ff6a5e';
-        g2.beginPath(); g2.arc(rr * 0.22, -rr * 0.1, rr * 0.16, 0, 6.283); g2.fill();
-        g2.beginPath(); g2.arc(-rr * 0.22, -rr * 0.1, rr * 0.16, 0, 6.283); g2.fill();
+      var grow = bk.state === 'back' ? Math.min(1, (bk.age || 0) / 0.5) : 1;
+      var wob = 1 + Math.sin(g.t * 2.2 + (bk.ph || 0)) * 0.06;
+      g2.globalAlpha = 0.25 + 0.75 * grow;
+      var ink = g2.createRadialGradient(0, 0, rr * 0.2, 0, 0, rr * 1.9 * wob);
+      ink.addColorStop(0, 'rgba(24,20,34,0.92)');
+      ink.addColorStop(0.5, 'rgba(28,24,42,0.6)');
+      ink.addColorStop(1, 'rgba(28,24,42,0)');
+      g2.fillStyle = ink;
+      g2.beginPath(); g2.arc(0, 0, rr * 1.9 * wob, 0, 6.283); g2.fill();
+      g2.fillStyle = 'rgba(22,18,30,0.95)';
+      g2.beginPath(); g2.arc(0, 0, rr * (0.72 + 0.28 * grow), 0, 6.283); g2.fill();
+      g2.beginPath(); g2.arc(rr * 0.55, rr * 0.12, rr * 0.5, 0, 6.283); g2.fill();
+      g2.beginPath(); g2.arc(-rr * 0.52, -rr * 0.08, rr * 0.46, 0, 6.283); g2.fill();
+      g2.beginPath(); g2.arc(rr * 0.1, -rr * 0.5, rr * 0.4, 0, 6.283); g2.fill();
+      if (bk.state === 'back') {
+        g2.fillStyle = 'rgba(30,26,44,' + (0.5 * (1 - grow)).toFixed(2) + ')';
+        for (var ib = 0; ib < 4; ib++) {
+          g2.beginPath(); g2.arc(-rr * (1.2 + ib * 0.55), Math.sin(g.t * 4 + ib + (bk.ph || 0)) * rr * 0.4, rr * (0.4 - ib * 0.06), 0, 6.283); g2.fill();
+        }
       }
       g2.restore();
     }
@@ -3221,6 +3300,12 @@ var Xingji = (function () {
     halo.addColorStop(1, 'rgba(255,255,255,0)');
     g2.fillStyle = halo;
     g2.beginPath(); g2.arc(G.px, G.py, pr, 0, 6.283); g2.fill();
+    // 吸附光圈（清晰边界，随能量收缩/扩张）
+    var pullR = (24 + (g.E / 100) * 30) * (g.buffT > 0 ? 1.5 : 1);
+    pullR *= (1 + g.ringT * 0.8);
+    g2.strokeStyle = g.buffT > 0 ? 'rgba(170,236,255,' + (0.42 + 0.15 * Math.sin(g.t * 4)).toFixed(2) + ')' : 'rgba(255,244,190,' + (0.34 + 0.12 * Math.sin(g.t * 3)).toFixed(2) + ')';
+    g2.lineWidth = 1.3;
+    g2.beginPath(); g2.arc(G.px, G.py, pullR, 0, 6.283); g2.stroke();
     // 光球本体
     var body = g2.createRadialGradient(G.px - 1, G.py - 1, 0.6, G.px, G.py, 6);
     body.addColorStop(0, '#fffbe0'); body.addColorStop(0.7, '#ffe066'); body.addColorStop(1, '#ffb84d');
@@ -3244,19 +3329,6 @@ var Xingji = (function () {
     }
     g2.globalAlpha = 1;
 
-    // 季节切换柔光
-    if (g.seasonFlashT > 0) {
-      var fk = g.seasonFlashT / 1.2;
-      g2.fillStyle = 'rgba(255,255,255,' + (fk * 0.35).toFixed(2) + ')';
-      g2.fillRect(0, 0, W, H);
-      g2.globalAlpha = Math.max(0, Math.sin(fk * Math.PI)) * 0.9;
-      g2.fillStyle = 'rgba(255,255,255,0.92)';
-      g2.font = 'bold 30px "Segoe UI", "PingFang SC", sans-serif';
-      g2.textAlign = 'center';
-      g2.fillText(s.name, W / 2, HOR - 30);
-      g2.textAlign = 'left';
-      g2.globalAlpha = 1;
-    }
     // 死亡白闪
     if (g.flashT > 0) {
       g2.fillStyle = 'rgba(255,255,255,' + (g.flashT * 1.4).toFixed(2) + ')';
@@ -3274,8 +3346,8 @@ var Xingji = (function () {
     }
 
     // HUD（极简右下角一行，原版"已启程：N 天"）
-    $id('xjHudDays').innerHTML = '已启程 <b>' + g.day + '</b> 天';
-    $id('xjHudSeason').innerHTML = s.name + ' · ' + ((g.day % SEASON_DAYS) + 1) + '/' + SEASON_DAYS + ' 天 · 收集 ' + g.seasonGot;
+    var hdEl = $id('xjHudDays');
+    if (hdEl) hdEl.innerHTML = '已启程 <b>' + g.day + '</b> 天';
   }
 
   function starPath(r) {
@@ -3298,9 +3370,20 @@ var Xingji = (function () {
   }
 
   // ---------- 主循环 ----------
+  function fitDPR() {
+    if (!cv) return;
+    var d = Math.min(3, window.devicePixelRatio || 1);
+    if (Math.abs(d - DPR) < 0.01) return;
+    DPR = d;
+    cv.width = Math.round(W * d);
+    cv.height = Math.round(H * d);
+    if (g2) g2.setTransform(d, 0, 0, d, 0, 0);
+  }
   function loop(t) {
     var dt = LAST ? Math.min(0.05, (t - LAST) / 1000) : 0.016;
     LAST = t;
+    fitDPR();
+    if (!G) idleT += dt;
     update(dt);
     draw();
     RAF = requestAnimationFrame(loop);
@@ -3338,6 +3421,7 @@ var Xingji = (function () {
   function startGame() {
     G = init();
     G.zen = localStorage.getItem('xj_zen') === '1';
+    if (G.zen) G.blacks = [];
     $id('xjStart').classList.add('hide');
     $id('xjOver').classList.add('hide');
     $id('xjPauseOv').classList.add('hide');
@@ -3350,24 +3434,27 @@ var Xingji = (function () {
 
   // ---------- UI ----------
   function buildUI() {
-    return '<canvas class="xingji" width="' + W + '" height="' + H + '"></canvas>' +
-      '<div class="xingji-hud" id="xjHud"><div class="xj-hud-line" id="xjHudDays">已启程 0 天</div><div class="xj-hud-line small" id="xjHudSeason">春 · 1/12 天</div></div>' +
+    return '<div class="xingji-wrap" id="xjWrap">' +
+      '<canvas class="xingji" width="' + W + '" height="' + H + '"></canvas>' +
+      '<div class="xingji-hud" id="xjHud"><div class="xj-hud-line" id="xjHudDays">已启程 0 天</div></div>' +
       '<button class="xj-pause" id="xjPauseBtn" title="暂停">❚❚</button>' +
-      '<div class="overlay xingji-overlay" id="xjStart">' +
-      '<div class="xj-title">星季</div>' +
-      '<div class="xj-sub">在星球上奔跑 · 收集星光 · 种下四季</div>' +
-      '<button class="btn primary big" id="xjStartBtn">启程</button>' +
-      '<button class="btn ghost" id="xjZenBtn">禅模式：关</button>' +
-      '<button class="btn ghost" id="xjStartHome">返回大厅</button>' +
+      '<div class="overlay xingji-overlay xj-start" id="xjStart">' +
+      '<div class="xj-start-best" id="xjStartBest">最长的旅程：0 天</div>' +
+      '<button class="xj-play" id="xjStartBtn" aria-label="启程"><span class="xj-play-ball"></span><span class="xj-play-label">启程</span></button>' +
+      '<button class="xj-text-btn xj-start-zen" id="xjZenBtn">禅模式 · 关</button>' +
+      '<button class="xj-text-btn xj-start-home" id="xjStartHome">大厅</button>' +
       '</div>' +
       '<div class="overlay xingji-overlay hide" id="xjOver">' +
       '<div class="xj-title">旅程结束</div>' +
-      '<div class="xj-scores"><div class="score-card"><span>本次旅程</span><b id="xjOverDays">0</b><em>天</em></div><div class="score-card"><span>收集星光</span><b id="xjOverGot">0</b><em>颗</em></div></div>' +
+      '<div class="xj-sub" id="xjOverDays">本次旅程 0 天</div>' +
+      '<div class="xj-sub" id="xjOverGot">收集星光 0</div>' +
       '<div class="btn-row"><button class="btn primary" id="xjAgain">再来一次</button><button class="btn ghost" id="xjOverHome">返回大厅</button></div>' +
       '</div>' +
       '<div class="overlay xingji-overlay hide" id="xjPauseOv">' +
       '<div class="xj-title">暂停</div>' +
       '<div class="btn-row"><button class="btn primary" id="xjResume">继续</button><button class="btn ghost" id="xjPauseHome">返回大厅</button></div>' +
+      '</div>' +
+      '<div class="xj-rotate">↻ 横过手机体验更佳</div>' +
       '</div>';
   }
 
@@ -3376,9 +3463,12 @@ var Xingji = (function () {
     el.innerHTML = buildUI();
     cv = el.querySelector('canvas.xingji');
     g2 = cv.getContext('2d');
+    DPR = 0; fitDPR(); idleT = 0;
+    var best0 = parseInt(localStorage.getItem('xingji_best') || '0', 10) || 0;
+    $id('xjStartBest').textContent = '最长的旅程：' + best0 + ' 天';
     $id('xjStartBtn').addEventListener('click', function () { startGame(); });
     var zenBtn = $id('xjZenBtn');
-    var syncZen = function () { zenBtn.textContent = '禅模式：' + (localStorage.getItem('xj_zen') === '1' ? '开' : '关'); };
+    var syncZen = function () { zenBtn.textContent = '禅模式 · ' + (localStorage.getItem('xj_zen') === '1' ? '开' : '关'); };
     syncZen();
     zenBtn.addEventListener('click', function () { localStorage.setItem('xj_zen', localStorage.getItem('xj_zen') === '1' ? '0' : '1'); syncZen(); });
     $id('xjAgain').addEventListener('click', function () { startGame(); });
@@ -3388,6 +3478,7 @@ var Xingji = (function () {
     $id('xjOverHome').addEventListener('click', function () { backLobby(); });
     $id('xjPauseHome').addEventListener('click', function () { backLobby(); });
     bindInput();
+    relayoutXj();
     goLandscape();
     window.__xj = {
       set: function (t, camX) { if (!G) return false; G.t = t; if (camX !== undefined) G.camX = camX; G.transK = 1; return true; },
