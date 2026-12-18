@@ -2335,9 +2335,10 @@ var Xingji = (function () {
       px: W * 0.30, py: HOR + ARC * 0.16, vy: 0, onGround: true,
       E: 100, buffT: 0, fly: false, airReady: false, pressT: 0, jumpRingT: 0,
       dead: false, deadT: 0, paused: false, zen: G ? G.zen : false,
-      stars: [], blacks: [], plants: [], blues: [], whites: [], parts: [], trails: [], snows: [], clouds: [], fireflies: [], comets: [], nextCometAt: 4,
+      stars: [], blacks: [], plants: [], blues: [], whites: [], wildWhites: [], parts: [], trails: [], snows: [], clouds: [], fireflies: [], comets: [], nextCometAt: 4,
+      pinkWild: null, pinkFollower: null, pinkMeet: 0,
       nextStarX: 500, dayGot: 0, dayTotal: 0, totalGot: 0, seasonGot: 0,
-      flashT: 0, ringT: 0, flyDustT: 0, tutorialT: 7, seasonFlashT: 0, seedAt: 0, spawnBlackAt: 0, nextChaseAt: 0, nextBlueAt: 2000, nextWhiteAt: 1500, nextPlantX: 0
+      flashT: 0, ringT: 0, flyDustT: 0, tutorialT: 7, seasonFlashT: 0, seedAt: 0, spawnBlackAt: 0, nextChaseAt: 0, nextBlueAt: 8, nextWhiteAt: 12, nextPinkAt: 16, nextPlantX: 0
     };
     for (var i = 0; i < 4; i++) g.clouds.push({ x: rnd(0, W), y: rnd(30, 130), s: rnd(0.6, 1.2) });
     for (var i = 0; i < 50; i++) g.snows.push({ x: rnd(0, W), y: rnd(0, H), vy: rnd(24, 54), vx: rnd(-10, 10), s: rnd(0.35, 1.0) });
@@ -2398,7 +2399,7 @@ var Xingji = (function () {
       var prevSeason = G.season;
       G.season = Math.floor(G.day / SEASON_DAYS) % 4;
       if (G.season !== prevSeason) { G.transK = 1; G.seasonFlashT = 1.2; G.seasonGot = 0; sfxTone(520, 0, 0.12, 'sine', 0.12, 0); sfxTone(780, 0, 0.16, 'sine', 0.12, 0.1); }
-      if (G.day > 0 && G.day % 30 === 0 && !G.zen) { G.nextChaseAt = G.t + 3; }
+      if (G.day > 0 && G.day % 3 === 0 && !G.zen) { G.nextChaseAt = G.t + 2; }
     }
 
     // 速度与前进
@@ -2510,59 +2511,98 @@ var Xingji = (function () {
         continue;
       }
       if (Math.abs(dx) < rng + 10 && Math.abs(dy) < rng + 10) st.pull = true;
-      else if (st.x < G.camX - 520) {
+      else if (st.x < G.camX - 50) {
         G.stars.splice(i, 1);
-        G.blacks.push({ x: G.camX - 330, y: 0, vx: -62, vy: 0, chase: false, ph: Math.random() * 6.28, big: false });
+        G.blacks.push({ x: G.camX - 50, y: st.y || -20, state: 'back', age: 0, vx: 0, vy: 0, chase: false, ph: Math.random() * 6.28, lvl: 0 });
       }
     }
 
-    // 小黑更新
+    // 小黑更新（漏星黑化：绕到前方再追杀；多只合并变大变快）
     for (var i = G.blacks.length - 1; i >= 0; i--) {
       var bk = G.blacks[i];
-      if (bk.chase) {
-        var ddx = G.camX - bk.x, ddy = (gY(bk.x) - 0) - G.py;
-        var dist = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
-        var sp = Math.min(220, 96 + G.day * 0.9);
-        bk.vx += (ddx / dist * sp - bk.vx) * Math.min(1, dt * 1.6);
-        bk.vy += (ddy / dist * sp * 0.7 - bk.vy) * Math.min(1, dt * 1.6);
+      if (!bk.state) bk.state = bk.chase ? 'chase' : 'back';
+      if (bk.state === 'back') {
+        bk.age = (bk.age || 0) + dt;
+        var kk = Math.min(1, bk.age / 2.0);
+        var ek = kk * kk * (3 - 2 * kk);
+        bk.x = G.camX + (-50 + ek * 430);
+        bk.y = -30 - Math.sin(ek * Math.PI) * 80;
+        bk.chase = false;
+        if (kk >= 1) { bk.state = 'chase'; bk.chase = true; bk.vx = 0; bk.vy = 0; }
       } else {
-        bk.vy = Math.sin(G.t * 1.4 + bk.ph) * 26;
+        bk.chase = true;
+        var byk = gY(bk.x) + bk.y;
+        var ddx = G.camX - bk.x, ddy = G.py - byk;
+        var dist = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+        var sp = Math.min(280, 112 + G.day * 1.6 + (bk.lvl || 0) * 16);
+        bk.vx += (ddx / dist * sp - bk.vx) * Math.min(1, dt * 1.8);
+        bk.vy += (ddy / dist * sp * 0.8 - bk.vy) * Math.min(1, dt * 1.8);
+        bk.x += bk.vx * dt; bk.y += bk.vy * dt;
       }
-      bk.x += bk.vx * dt; bk.y += bk.vy * dt;
-      // 聚合
-      if (bk.chase && !bk.big) {
-        for (var j = 0; j < G.blacks.length; j++) {
+      // 聚合（变大变快）
+      if (bk.state === 'chase') {
+        for (var j = G.blacks.length - 1; j >= 0; j--) {
           var bk2 = G.blacks[j];
-          if (bk2 !== bk && bk2.chase && !bk2.big && Math.abs(bk2.x - bk.x) < 46 && Math.abs(bk2.y - bk.y) < 30) {
-            bk.big = true; G.blacks.splice(j, 1); break;
+          if (bk2 !== bk && bk2.state === 'chase' && Math.abs(bk2.x - bk.x) < 44 && Math.abs(bk2.y - bk.y) < 30) {
+            bk.lvl = Math.min(3, (bk.lvl || 0) + 1 + (bk2.lvl || 0));
+            G.blacks.splice(j, 1);
+            if (j < i) i--;
+            break;
           }
         }
       }
       // 碰撞
-      var bdx = bk.x - G.camX, bdy = (gY(bk.x) + bk.y) - G.py;
-      if (Math.abs(bdx) < (bk.big ? 26 : 17) && Math.abs(bdy) < (bk.big ? 26 : 20)) {
-        // 小白抵消
-        var saved = false;
-        for (var wj = G.whites.length - 1; wj >= 0; wj--) {
-          if (Math.abs(G.whites[wj].x - bk.x) < 40) { G.whites.splice(wj, 1); G.blacks.splice(i, 1); saved = true; sfxTone(900, 1400, 0.12, 'sine', 0.14); break; }
+      if (bk.state === 'chase') {
+        var bdx = bk.x - G.camX, bdy = (gY(bk.x) + bk.y) - G.py;
+        var rh = 20 + (bk.lvl || 0) * 6;
+        if (Math.abs(bdx) < rh && Math.abs(bdy) < rh) {
+          // 小白挡一次
+          var saved = false;
+          for (var wj = G.whites.length - 1; wj >= 0; wj--) {
+            if (G.whites[wj].hits > 0) {
+              G.whites[wj].hits--;
+              if (G.whites[wj].hits <= 0) G.whites.splice(wj, 1);
+              G.blacks.splice(i, 1); saved = true;
+              sfxTone(900, 1400, 0.12, 'sine', 0.14);
+              for (var pp = 0; pp < 10; pp++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-90, 90), vy: rnd(-110, -20), life: 0.45, col: '#ffffff', r: rnd(1.2, 2.8) });
+              break;
+            }
+          }
+          if (saved) continue;
+          // 小粉挡五次后自爆冲击波
+          if (G.pinkFollower && G.pinkFollower.hits > 0) {
+            G.pinkFollower.hits--;
+            G.blacks.splice(i, 1);
+            sfxTone(900, 1400, 0.12, 'sine', 0.14);
+            if (G.pinkFollower.hits <= 0) {
+              G.pinkFollower = null;
+              for (var q = G.blacks.length - 1; q >= 0; q--) {
+                var qx = G.blacks[q].x - G.camX, qy = (gY(G.blacks[q].x) + G.blacks[q].y) - G.py;
+                if (Math.sqrt(qx * qx + qy * qy) < 300) G.blacks.splice(q, 1);
+              }
+              G.flashT = 0.22;
+              sfxTone(300, 1200, 0.3, 'sine', 0.2);
+              for (var q2 = 0; q2 < 20; q2++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-170, 170), vy: rnd(-170, 60), life: rnd(0.4, 0.8), col: '#ffb0d0', r: rnd(1.5, 3.4) });
+            }
+            continue;
+          }
+          die();
+          return;
         }
-        if (saved) continue;
-        die();
-        return;
       }
-      if (bk.x < G.camX - 900 || bk.x > G.camX + 1600) G.blacks.splice(i, 1);
+      if (bk.x < G.camX - 700 || bk.x > G.camX + 1700) G.blacks.splice(i, 1);
     }
 
-    // 追逐黑生成
+    // 追逐黑生成（每 3 天从前方来一只）
     if (G.nextChaseAt > 0 && G.t > G.nextChaseAt) {
       G.nextChaseAt = 0;
-      G.blacks.push({ x: G.camX + 700, y: -60, vx: -30, vy: 0, chase: true, ph: 0, big: false });
+      G.blacks.push({ x: G.camX + W + 60, y: -80, state: 'chase', chase: true, vx: -60, vy: 0, ph: rnd(0, 6.28), lvl: 0 });
     }
 
-    // 小蓝
+    // 小蓝（路边偶遇，碰到获得 10 秒加成）
     if (G.t > G.nextBlueAt && G.blues.length === 0) {
-      G.blues.push({ x: G.camX + 800, y: -110, ph: 0 });
-      G.nextBlueAt = G.t + rnd(26, 42);
+      G.blues.push({ x: G.camX + W + 60, y: rnd(-95, -35), ph: rnd(0, 6.28) });
+      G.nextBlueAt = G.t + rnd(22, 36);
     }
     for (var i = G.blues.length - 1; i >= 0; i--) {
       var bl = G.blues[i];
@@ -2574,25 +2614,70 @@ var Xingji = (function () {
         sfxTone(660, 990, 0.14, 'sine', 0.15, 0); sfxTone(990, 1320, 0.18, 'sine', 0.13, 0.1);
         for (var p = 0; p < 10; p++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-90, 90), vy: rnd(-110, -30), life: 0.5, col: '#9fe8ff', r: rnd(1.5, 3) });
       }
-      if (bl.x < G.camX - 600) G.blues.splice(i, 1);
+      if (bl.x < G.camX - 200) G.blues.splice(i, 1);
     }
 
-    // 小白
-    if (G.t > G.nextWhiteAt && G.whites.length < 3) {
-      G.whites.push({ x: G.camX - 60, y: -60, ang: Math.random() * 6.28 });
-      G.nextWhiteAt = G.t + rnd(22, 36);
+    // 野生小白（路边偶遇，碰到才跟随）
+    if (G.t > G.nextWhiteAt && G.wildWhites.length < 2) {
+      G.wildWhites.push({ x: G.camX + W + 80, y: rnd(-95, -30), ph: rnd(0, 6.28) });
+      G.nextWhiteAt = G.t + rnd(18, 30);
     }
+    for (var i = G.wildWhites.length - 1; i >= 0; i--) {
+      var ww0 = G.wildWhites[i];
+      ww0.x -= 18 * dt;
+      var wdx = ww0.x - G.camX, wdy = (gY(ww0.x) + ww0.y) - G.py;
+      if (Math.abs(wdx) < rng + 8 && Math.abs(wdy) < rng + 8) {
+        G.wildWhites.splice(i, 1);
+        G.whites.push({ ang: Math.random() * 6.28, hits: 1 });
+        sfxTone(880, 1320, 0.12, 'sine', 0.12);
+        for (var p2 = 0; p2 < 8; p2++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-70, 70), vy: rnd(-100, -20), life: 0.4, col: '#ffffff', r: rnd(1.2, 2.4) });
+        continue;
+      }
+      if (ww0.x < G.camX - 300) G.wildWhites.splice(i, 1);
+    }
+    // 跟随的小白绕玩家转
     for (var i = 0; i < G.whites.length; i++) {
       var ww = G.whites[i];
       ww.ang += dt * 2.2;
-      ww.x = G.camX + Math.cos(ww.ang) * 46;
-      ww.y = -46 + Math.sin(ww.ang) * 20;
     }
 
-    // 植物：种下与长大
+    // 小粉（从前方逆向飞来，相遇三次才跟随）
+    if (!G.pinkWild && !G.pinkFollower && G.t > G.nextPinkAt) {
+      G.pinkWild = { x: G.camX + W + 120, y: rnd(-100, -40), vx: -190, ph: rnd(0, 6.28) };
+    }
+    if (G.pinkWild) {
+      var pk = G.pinkWild;
+      pk.x += pk.vx * dt;
+      pk.y += ((G.py - gY(pk.x)) - pk.y) * Math.min(1, dt * 1.4);
+      pk.y += Math.sin(G.t * 3 + pk.ph) * 20 * dt;
+      var pdx = pk.x - G.camX, pdy = (gY(pk.x) + pk.y) - G.py;
+      if (Math.abs(pdx) < rng + 16 && Math.abs(pdy) < rng + 16) {
+        G.pinkMeet++;
+        sfxTone(700, 980, 0.1, 'sine', 0.12);
+        if (G.pinkMeet >= 3) {
+          G.pinkMeet = 0;
+          G.pinkFollower = { hits: 5, ang: 0 };
+          G.nextPinkAt = G.t + 30;
+          sfxTone(520, 1040, 0.2, 'sine', 0.15);
+          G.pinkWild = null;
+          for (var p3 = 0; p3 < 12; p3++) G.parts.push({ x: G.px, y: G.py, vx: rnd(-100, 100), vy: rnd(-120, -20), life: 0.55, col: '#ffb0d0', r: rnd(1.4, 3) });
+        } else {
+          G.pinkWild = null;
+          G.nextPinkAt = G.t + rnd(7, 11);
+        }
+      } else if (pk.x < G.camX - 400) {
+        G.pinkWild = null;
+        G.nextPinkAt = G.t + rnd(8, 14);
+      }
+    }
+
+    // 植物：种下与长大（播种消耗能量）
     if (G.camX > G.nextPlantX) {
       G.nextPlantX = G.camX + 170;
-      G.plants.push({ x: G.camX + 40, stage: 1, kind: Math.random() < 0.35 ? 'tree' : 'flower' });
+      if (G.E >= 4) {
+        G.E -= 4;
+        G.plants.push({ x: G.camX + 40, stage: 1, kind: Math.random() < 0.35 ? 'tree' : 'flower' });
+      }
     }
     for (var i = 0; i < G.plants.length; i++) {
       var pl = G.plants[i];
@@ -3023,10 +3108,50 @@ var Xingji = (function () {
       g2.beginPath(); g2.arc(bx - 1, by - 1, 1.8, 0, 6.283); g2.fill();
     }
 
-    // 小白
+    // 野生小白（路边偶遇）
+    for (var i = 0; i < g.wildWhites.length; i++) {
+      var ww0 = g.wildWhites[i];
+      var wx0 = ww0.x - g.camX + G.px, wy0 = gY(ww0.x) + ww0.y + Math.sin(g.t * 2 + ww0.ph) * 5;
+      if (wx0 < -30 || wx0 > W + 30) continue;
+      var wg0 = g2.createRadialGradient(wx0, wy0, 1, wx0, wy0, 13);
+      wg0.addColorStop(0, 'rgba(255,255,255,0.95)'); wg0.addColorStop(1, 'rgba(255,255,255,0)');
+      g2.fillStyle = wg0;
+      g2.beginPath(); g2.arc(wx0, wy0, 13, 0, 6.283); g2.fill();
+      g2.fillStyle = '#ffffff';
+      g2.beginPath(); g2.arc(wx0, wy0, 4.2, 0, 6.283); g2.fill();
+    }
+
+    // 小粉（野生：从前方逆向飞来）
+    if (g.pinkWild) {
+      var pk0 = g.pinkWild;
+      var px0 = pk0.x - g.camX + G.px, py0 = gY(pk0.x) + pk0.y;
+      if (px0 > -40 && px0 < W + 40) {
+        var pg0 = g2.createRadialGradient(px0, py0, 1, px0, py0, 16);
+        pg0.addColorStop(0, 'rgba(255,190,220,0.95)'); pg0.addColorStop(0.45, 'rgba(255,140,195,0.5)'); pg0.addColorStop(1, 'rgba(255,140,195,0)');
+        g2.fillStyle = pg0;
+        g2.beginPath(); g2.arc(px0, py0, 16, 0, 6.283); g2.fill();
+        g2.fillStyle = '#ff9fca';
+        g2.beginPath(); g2.arc(px0, py0, 5, 0, 6.283); g2.fill();
+        g2.strokeStyle = 'rgba(255,170,210,0.55)'; g2.lineWidth = 3; g2.lineCap = 'round';
+        g2.beginPath(); g2.moveTo(px0 + 5, py0 - 1); g2.lineTo(px0 + 28, py0 - 7); g2.stroke();
+      }
+    }
+    // 跟随的小粉（绕玩家转）
+    if (g.pinkFollower) {
+      var pa = g.t * 1.9;
+      var pfX = G.px + Math.cos(pa) * 58, pfY = G.py - 28 + Math.sin(pa) * 22;
+      var pgf = g2.createRadialGradient(pfX, pfY, 1, pfX, pfY, 14);
+      pgf.addColorStop(0, 'rgba(255,190,220,0.95)'); pgf.addColorStop(0.45, 'rgba(255,140,195,0.5)'); pgf.addColorStop(1, 'rgba(255,140,195,0)');
+      g2.fillStyle = pgf;
+      g2.beginPath(); g2.arc(pfX, pfY, 14, 0, 6.283); g2.fill();
+      g2.fillStyle = '#ff9fca';
+      g2.beginPath(); g2.arc(pfX, pfY, 4.6, 0, 6.283); g2.fill();
+    }
+
+    // 小白（跟随）
     for (var i = 0; i < g.whites.length; i++) {
       var ww = g.whites[i];
-      var wx2 = ww.x - g.camX + G.px, wy2 = gY(ww.x + 0) + ww.y;
+      var wx2 = G.px + Math.cos(ww.ang) * 46, wy2 = G.py - 46 + Math.sin(ww.ang) * 20;
       var wg = g2.createRadialGradient(wx2, wy2, 1, wx2, wy2, 9);
       wg.addColorStop(0, 'rgba(255,255,255,0.95)'); wg.addColorStop(1, 'rgba(255,255,255,0)');
       g2.fillStyle = wg;
@@ -3040,7 +3165,7 @@ var Xingji = (function () {
       var bk = g.blacks[i];
       var bx2 = bk.x - g.camX + G.px, by2 = gY(bk.x) + bk.y;
       if (bx2 < -30 || bx2 > W + 30) continue;
-      var rr = bk.big ? 11 : 6.5;
+      var rr = 6.5 + (bk.lvl || 0) * 2.8;
       g2.save();
       g2.translate(bx2, by2);
       g2.rotate(Math.sin(g.t * 3 + i) * 0.3);
@@ -3212,6 +3337,7 @@ var Xingji = (function () {
   }
   function startGame() {
     G = init();
+    G.zen = localStorage.getItem('xj_zen') === '1';
     $id('xjStart').classList.add('hide');
     $id('xjOver').classList.add('hide');
     $id('xjPauseOv').classList.add('hide');
@@ -3231,6 +3357,7 @@ var Xingji = (function () {
       '<div class="xj-title">星季</div>' +
       '<div class="xj-sub">在星球上奔跑 · 收集星光 · 种下四季</div>' +
       '<button class="btn primary big" id="xjStartBtn">启程</button>' +
+      '<button class="btn ghost" id="xjZenBtn">禅模式：关</button>' +
       '<button class="btn ghost" id="xjStartHome">返回大厅</button>' +
       '</div>' +
       '<div class="overlay xingji-overlay hide" id="xjOver">' +
@@ -3250,6 +3377,10 @@ var Xingji = (function () {
     cv = el.querySelector('canvas.xingji');
     g2 = cv.getContext('2d');
     $id('xjStartBtn').addEventListener('click', function () { startGame(); });
+    var zenBtn = $id('xjZenBtn');
+    var syncZen = function () { zenBtn.textContent = '禅模式：' + (localStorage.getItem('xj_zen') === '1' ? '开' : '关'); };
+    syncZen();
+    zenBtn.addEventListener('click', function () { localStorage.setItem('xj_zen', localStorage.getItem('xj_zen') === '1' ? '0' : '1'); syncZen(); });
     $id('xjAgain').addEventListener('click', function () { startGame(); });
     $id('xjResume').addEventListener('click', function () { setPause(false); });
     $id('xjPauseBtn').addEventListener('click', function () { if (G && G.t > 0.5) setPause(true); });
@@ -3258,7 +3389,17 @@ var Xingji = (function () {
     $id('xjPauseHome').addEventListener('click', function () { backLobby(); });
     bindInput();
     goLandscape();
-    window.__xj = { set: function (t, camX) { if (!G) return false; G.t = t; if (camX !== undefined) G.camX = camX; G.transK = 1; return true; }, get: function () { if (!G) return null; return { px: G.px, py: Math.round(G.py), onGround: G.onGround, fly: G.fly, E: Math.round(G.E), buffT: Math.round(G.buffT), vy: Math.round(G.vy), camX: Math.round(G.camX), t: Math.round(G.t), day: G.day, season: G.season, stars: G.stars.length, blacks: G.blacks.length, blues: G.blues.length, whites: G.whites.length, plants: G.plants.length, dayGot: G.dayGot, dead: G.dead }; }, kill: function () { if (!G || G.dead) return false; die(); return true; }, spawn: function () { if (!G) return false; G.blacks.push({ x: G.camX + 260, y: -20, vx: -62, vy: 0, chase: false, ph: 0, big: false }); return true; }, spawnBlue: function () { if (!G) return false; G.blues.push({ x: G.camX + 220, y: -30, ph: 0 }); return true; }, spawnWhite: function () { if (!G) return false; G.whites.push({ x: G.camX - 30, y: -46, ang: 0 }); return true; }, pause: function () { if (G && !G.dead) setPause(true); return true; } };
+    window.__xj = {
+      set: function (t, camX) { if (!G) return false; G.t = t; if (camX !== undefined) G.camX = camX; G.transK = 1; return true; },
+      get: function () { if (!G) return null; return { px: G.px, py: Math.round(G.py), onGround: G.onGround, fly: G.fly, E: Math.round(G.E), buffT: Math.round(G.buffT), vy: Math.round(G.vy), camX: Math.round(G.camX), t: Math.round(G.t), day: G.day, season: G.season, stars: G.stars.length, blacks: G.blacks.length, blues: G.blues.length, whites: G.whites.length, wildWhites: G.wildWhites.length, pinkMeet: G.pinkMeet, pinkWild: !!G.pinkWild, pinkFollower: G.pinkFollower ? G.pinkFollower.hits : 0, plants: G.plants.length, dayGot: G.dayGot, dead: G.dead, zen: G.zen, blackStates: G.blacks.map(function (b) { return b.state + (b.lvl ? b.lvl : ''); }).join(',') }; },
+      kill: function () { if (!G || G.dead) return false; die(); return true; },
+      spawn: function () { if (!G) return false; G.blacks.push({ x: G.camX + 260, y: -20, state: 'chase', chase: true, vx: 0, vy: 0, ph: 0, lvl: 0 }); return true; },
+      spawnBack: function () { if (!G) return false; G.blacks.push({ x: G.camX - 50, y: -20, state: 'back', age: 0, vx: 0, vy: 0, chase: false, ph: 0, lvl: 0 }); return true; },
+      spawnBlue: function () { if (!G) return false; G.blues.push({ x: G.camX + 220, y: -30, ph: 0 }); return true; },
+      spawnWhite: function () { if (!G) return false; G.wildWhites.push({ x: G.camX + 220, y: -40, ph: 0 }); return true; },
+      spawnPink: function () { if (!G) return false; G.pinkWild = { x: G.camX + 500, y: -60, vx: -190, ph: 0 }; return true; },
+      pause: function () { if (G && !G.dead) setPause(true); return true; }
+    };
     var onBlur = function () { if (G && !G.dead && G.t > 0.5 && !G.paused) setPause(true); };
     window.addEventListener('blur', onBlur);
     mountEl.__xjCleanup = function () {
